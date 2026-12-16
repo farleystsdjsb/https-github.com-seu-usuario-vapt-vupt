@@ -57,37 +57,21 @@ export class ApiError extends Error {
   }
 }
 
-// Modo híbrido: tenta o servidor hospedado (Render) primeiro; se não responder,
-// cai no servidor local embutido (mesmo app, BASE vazia). A escolha fica gravada.
+// Modo híbrido: com servidor hospedado definido (APKs), usa sempre o Render —
+// quando o plano free dorme, a primeira chamada demora ~50 s para acordar e o
+// fetch espera a resposta (callOn ainda re-tenta 3x e avisa se estiver sem internet).
+// Sem VITE_API_BASE (desktop/web local), usa o servidor embutido (BASE vazia).
 const RENDER_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 const BASE_KEY = "vv_api_base";
 let BASE: string = localStorage.getItem(BASE_KEY) ?? RENDER_BASE;
 let baseDecidida = false;
 
-/** Sonda o Render (até 6 s). Sem internet, usa o servidor local e lembra a escolha. */
+/** Decide a base da API: hospedada (se definida) ou local. */
 export async function ensureBase(): Promise<string> {
   if (baseDecidida) return BASE;
-  if (BASE !== RENDER_BASE) {
-    baseDecidida = true; // usuário já fixou o servidor local antes
-    return BASE;
-  }
-  if (!RENDER_BASE) {
-    baseDecidida = true;
-    return BASE;
-  }
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 6000);
-  try {
-    const r = await fetch(`${RENDER_BASE}/api/config`, { signal: ctrl.signal });
-    if (r.ok) BASE = RENDER_BASE;
-    else BASE = "";
-  } catch {
-    BASE = "";
-  } finally {
-    clearTimeout(t);
-  }
-  localStorage.setItem(BASE_KEY, BASE);
   baseDecidida = true;
+  BASE = RENDER_BASE || "";
+  localStorage.setItem(BASE_KEY, BASE);
   return BASE;
 }
 
