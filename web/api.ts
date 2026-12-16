@@ -59,20 +59,38 @@ export class ApiError extends Error {
 
 export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export async function call<T = unknown>(
   method: string,
   path: string,
   body?: unknown
 ): Promise<T> {
   const token = getToken();
-  const r = await fetch(`${API_BASE}${path}`, {
-    method,
-    headers: {
-      "content-type": "application/json",
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  let r: Response;
+  // Re-tenta até 3x: o plano free do Render dorme e a primeira chamada demora a acordar o servidor.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      r = await fetch(`${API_BASE}${path}`, {
+        method,
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      break;
+    } catch (e) {
+      if (attempt >= 3) {
+        throw new ApiError(
+          "Sem conexão com o servidor. Verifique a internet e tente de novo (o servidor pode estar acordando).",
+          0,
+          null
+        );
+      }
+      await sleep(1500 * attempt);
+    }
+  }
   let data: unknown = null;
   try {
     data = await r.json();
