@@ -30,6 +30,12 @@ npm start
 ```
 - App completo em http://localhost:3000
 
+### No ar (Render — plano free)
+- **App:** https://https-github-com-seu-usuario-vapt-vupt.onrender.com
+- Deploy automático a cada `git push` na branch `main` (Dockerfile incluso)
+- Plano free: dorme após 15 min sem uso (~50 s para acordar) e o banco reinicia no cenário de demonstração
+- Os 4 APKs já apontam para essa URL — funcionam em qualquer rede
+
 ### Testes
 ```bash
 npm test
