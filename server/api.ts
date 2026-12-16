@@ -640,7 +640,7 @@ export function startServer(port = Number(process.env.PORT ?? 3000)) {
   }, 3000);
   (timer as unknown as { unref?: () => void }).unref?.();
 
-  const dist = path.join(process.cwd(), "dist");
+  const dist = process.env.VV_STATIC_DIR ?? path.join(process.cwd(), "dist");
   if (fs.existsSync(dist)) {
     app.use(express.static(dist));
     app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(dist, "index.html")));

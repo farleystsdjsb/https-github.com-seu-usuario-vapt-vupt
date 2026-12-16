@@ -1,15 +1,44 @@
 {
   "name": "vaptivupt",
+  "productName": "Vapt-Vupt Painel ADM",
   "version": "1.0.0",
   "private": true,
   "description": "Vapt-Vupt — transporte por demanda (demonstração)",
+  "author": "Vapt-Vupt",
+  "main": "desktop/main.cjs",
   "type": "module",
   "scripts": {
     "dev": "concurrently -n api,web -c magenta,cyan \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx server/index.ts",
     "test": "node --import tsx --test tests/*.test.ts",
-    "reset": "tsx server/reset.ts"
+    "reset": "tsx server/reset.ts",
+    "dist:desktop": "esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=desktop/server.cjs --log-level=warning && vite build --mode desktop && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.vaptvupt.painel",
+    "directories": {
+      "output": "installer"
+    },
+    "files": [
+      "desktop/main.cjs",
+      "desktop/server.cjs",
+      "dist/**/*",
+      "assets/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png",
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Vapt-Vupt Painel",
+      "artifactName": "Vapt-Vupt-Painel-Setup.exe"
+    }
   },
   "dependencies": {
     "@capacitor/android": "^9.2.0",
@@ -27,6 +56,8 @@
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "sharp": "^0.35.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
