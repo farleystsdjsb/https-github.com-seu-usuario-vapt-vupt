@@ -45,6 +45,7 @@ function SearchView({
   const [categories, setCategories] = useState<{ category: string; flag: number; minimum: number }[]>([]);
   const [gpsState, setGpsState] = useState<"idle" | "ok" | "denied">("idle");
   const [manualAddress, setManualAddress] = useState("");
+  const [destText, setDestText] = useState("");
 
   useEffect(() => {
     api.get<{ category: string; flag: number; minimum: number }[]>("/api/categories").then(setCategories).catch(() => {});
@@ -68,8 +69,35 @@ function SearchView({
 
   const CATEGORY_LABEL: Record<string, string> = { economico: "Econômico", confort: "Confort", xl: "XL" };
 
+  // destino digitável: casa com lugares conhecidos ou usa um ponto do texto
+  function chooseDropoff(p: Point, text?: string) {
+    setDropoff({ label: p.label, lat: p.lat, lng: p.lng });
+    setDestText(text ?? p.label);
+  }
+  function pointFromText(t: string): Point {
+    let h = 0;
+    for (const ch of t) h = (h * 31 + (ch.codePointAt(0) ?? 0)) % 997;
+    return { label: t, lat: -23.5615 + (((h % 7) - 3) * 0.005), lng: -46.6555 + (((h % 11) - 5) * 0.005) };
+  }
+  function commitDestText(t: string) {
+    const clean = t.trim();
+    if (!clean) return;
+    const m = places.find((p) => p.label.toLowerCase() === clean.toLowerCase());
+    chooseDropoff(m ?? pointFromText(clean));
+  }
+
   return (
-    <div className="content">
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+      <div style={{ position: "relative", height: 210, flexShrink: 0 }}>
+        <MapView
+          pickup={pickup}
+          dropoff={dropoff}
+          route
+          label="Mapa — partida e destino (toque no mapa para marcar o destino)"
+          onMapClick={(lat, lng) => chooseDropoff({ label: "Pino no mapa", lat, lng })}
+        />
+      </div>
+      <div style={{ flex: 1, overflowY: "auto" }}>
       <div className="sheet" style={{ borderRadius: 0, boxShadow: "none" }}>
         <div className="row">
           <h2 style={{ fontSize: 18 }}>Para onde vamos?</h2>
@@ -81,7 +109,7 @@ function SearchView({
 
         <div className="input-group">
           <label>Ponto de partida</label>
-          {gpsState === "denied" ? (
+          {gpsState === "denied" || !pickup ? (
             <>
               <p className="small muted">
                 Localização negada — digite o endereço ou escolha um lugar.
@@ -90,8 +118,10 @@ function SearchView({
                 className="input"
                 placeholder="Digite o endereço"
                 value={manualAddress}
-                onChange={(e) => setManualAddress(e.target.value)}
-                onBlur={() => manualAddress && setPickup({ label: manualAddress, lat: -23.5615, lng: -46.6555 })}
+                onChange={(e) => {
+                  setManualAddress(e.target.value);
+                  if (e.target.value.trim()) setPickup({ label: e.target.value.trim(), lat: -23.5615, lng: -46.6555 });
+                }}
               />
             </>
           ) : (
@@ -109,18 +139,31 @@ function SearchView({
 
         <div className="input-group">
           <label>Destino</label>
-          <input className="input" placeholder="Buscar endereço" readOnly value={dropoff?.label ?? ""} />
+          <input
+            className="input"
+            placeholder="Digite o destino ou toque no mapa"
+            value={destText}
+            onChange={(e) => {
+              const t = e.target.value;
+              setDestText(t);
+              const m = places.find((p) => p.label.toLowerCase() === t.trim().toLowerCase());
+              if (m) setDropoff({ label: m.label, lat: m.lat, lng: m.lng });
+            }}
+            onKeyDown={(e) => e.key === "Enter" && commitDestText(destText)}
+            onBlur={() => { if (!dropoff || dropoff.label !== destText.trim()) commitDestText(destText); }}
+          />
+          <span className="small muted">Digite para buscar — Enter confirma o endereço. O pino rosa marca o destino no mapa.</span>
         </div>
 
         <div className="row" style={{ flexWrap: "wrap" }}>
-          <button className="chip" onClick={() => setDropoff(HOME_PLACE)}>
+          <button className="chip" onClick={() => chooseDropoff(HOME_PLACE)}>
             <IconHome size={14} /> Casa
           </button>
-          <button className="chip" onClick={() => setDropoff(WORK_PLACE)}>
+          <button className="chip" onClick={() => chooseDropoff(WORK_PLACE)}>
             <IconWork size={14} /> Trabalho
           </button>
           {loadRecent().map((r) => (
-            <button key={r.label} className="chip" onClick={() => setDropoff(r)}>
+            <button key={r.label} className="chip" onClick={() => chooseDropoff(r)}>
               <IconClock size={14} /> {r.label}
             </button>
           ))}
@@ -130,7 +173,7 @@ function SearchView({
           <div className="col" style={{ gap: 6 }}>
             <span className="small muted">Lugares próximos</span>
             {places.slice(0, 6).map((p) => (
-              <button key={p.id} className="list-item" onClick={() => setDropoff({ label: p.label, lat: p.lat, lng: p.lng })}>
+              <button key={p.id} className="list-item" onClick={() => chooseDropoff({ label: p.label, lat: p.lat, lng: p.lng })}>
                 <IconPin size={18} />
                 <span>
                   <b>{p.label}</b>
@@ -170,6 +213,7 @@ function SearchView({
         >
           Ver preço da corrida
         </button>
+      </div>
       </div>
     </div>
   );
