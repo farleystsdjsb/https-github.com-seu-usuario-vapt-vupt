@@ -7,13 +7,6 @@ import { PassengerApp } from "./passenger";
 import { DriverApp } from "./driver";
 import { AdminApp } from "./admin";
 
-const DEMO_USERS = [
-  { label: "Ana (passageira)", user: "ana", password: "123456" },
-  { label: "Bruno (motorista)", user: "bruno", password: "123456" },
-  { label: "Diego (motorista, docs pendentes)", user: "diego", password: "123456" },
-  { label: "Carla (admin) — carla@vaptvupt.com.br", user: "carla", password: "123456" },
-];
-
 /** APKs por perfil: VITE_DEFAULT_ROLE entra direto como o usuário demo do papel. */
 const DEFAULT_ROLE = (import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "";
 /** Nome real de cada aplicativo (mostrado em discreto na tela de login). */
@@ -128,7 +121,7 @@ veja a internet e tente de novo em instantes.`
           <input
             id="vv-user"
             className="input"
-            placeholder={mode === "login" ? "Ex.: ana ou carla@vaptvupt.com.br" : "Ex.: maria.silva"}
+            placeholder={mode === "login" ? "Seu usuário ou e-mail" : "Ex.: maria.silva"}
             value={ident}
             onChange={(e) => setIdent(e.target.value)}
             autoComplete="username"
@@ -166,36 +159,9 @@ veja a internet e tente de novo em instantes.`
         >
           {mode === "signup" ? "Criar conta e entrar" : "Entrar"}
         </button>
-        <p className="small muted center">
-          {mode === "signup"
-            ? "Conta de passageiro criada na hora, com usuário e senha."
-            : "Administração entra pelo e-mail (carla@vaptvupt.com.br) com a mesma senha."}
-        </p>
       </form>
 
-      {mode === "login" && (
-        <div className="col" style={{ alignItems: "center", gap: 8, width: "100%", maxWidth: 380 }}>
-          <p className="small muted center">Acessos de demonstração — senha 123456</p>
-          <div className="demo-logins">
-            {DEMO_USERS.map((u) => (
-              <button
-                key={u.user}
-                className="chip"
-                onClick={() => {
-                  setIdent(u.user);
-                  setPassword(u.password);
-                  login(u.user, u.password);
-                }}
-                disabled={busy}
-              >
-                {u.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <p className="small muted center" style={{ marginTop: 8, opacity: 0.7 }}>
+      <p className="small muted center" style={{ marginTop: 16, opacity: 0.7 }}>
         {APP_FULL_NAME}
       </p>
     </div>
