@@ -45,7 +45,11 @@ app.whenReady().then(async () => {
     minWidth: 420,
     minHeight: 620,
     title: APP_NAME,
-    icon: path.join(process.resourcesPath, "app.asar", "assets", "icon.png"),
+    icon: (() => {
+      const base = path.join(process.resourcesPath, "app.asar", "assets");
+      const themed = path.join(base, `icon-${(APP_NAME || "").includes("ADM") ? "admin" : "app"}.png`);
+      return require("fs").existsSync(themed) ? themed : path.join(base, "icon.png");
+    })(),
     backgroundColor: "#FFFFFF",
     autoHideMenuBar: true,
   });

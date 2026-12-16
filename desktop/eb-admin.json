@@ -7,9 +7,10 @@
     "desktop/server.cjs",
     "dist/**/*",
     "assets/icon.png",
+    "assets/icon-admin.png",
     "package.json"
   ],
-  "win": { "icon": "assets/icon.png", "target": "nsis" },
+  "win": { "icon": "assets/icon-admin.png", "target": "nsis" },
   "nsis": {
     "oneClick": false,
     "allowToChangeInstallationDirectory": true,

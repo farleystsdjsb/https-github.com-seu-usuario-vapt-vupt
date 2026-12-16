@@ -23,6 +23,7 @@ set "VITE_APP_THEME=%~4"
 echo === Building %~3 (role=%~1 pkg=br.com.vaptvupt.%~4) ===
 call npm run build || exit /b 1
 call npx cap sync android || exit /b 1
+call node scripts\make-icons.mjs %PKG_SUFFIX% || exit /b 1
 node -e "const fs=require('fs');const p='android/app/src/main/res/values/strings.xml';let s=fs.readFileSync(p,'utf8');s=s.replace(/<string name=\"app_name\">[^<]*<\/string>/,'<string name=\"app_name\">'+process.env.APP_LABEL+'</string>');fs.writeFileSync(p,s)" || exit /b 1
 node -e "const fs=require('fs');const p='android/app/build.gradle';let s=fs.readFileSync(p,'utf8');const q=String.fromCharCode(34);const i=s.indexOf('applicationId '+q);const j=s.indexOf(q,i+15);if(i<0||j<0)process.exit(1);s=s.slice(0,i)+'applicationId '+q+'br.com.vaptvupt.'+process.env.PKG_SUFFIX+q+s.slice(j+1);fs.writeFileSync(p,s)" || exit /b 1
 pushd android
