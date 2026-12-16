@@ -1,0 +1,11 @@
+# Configuração do Render (deploy automático via Blueprint)
+services:
+  - type: web
+    name: vapt-vupt
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

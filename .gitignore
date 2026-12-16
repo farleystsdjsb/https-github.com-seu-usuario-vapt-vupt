@@ -1,0 +1,17 @@
+# Dependências e build (o Render gera na hora)
+node_modules/
+dist/
+
+# Dados locais (o servidor cria e popula sozinho ao subir)
+data/
+
+# APKs e intermediários do Android
+*.apk
+android/.gradle/
+android/app/build/
+android/build/
+android/local.properties
+
+# Temporários
+*.log
+manual-tmp.html

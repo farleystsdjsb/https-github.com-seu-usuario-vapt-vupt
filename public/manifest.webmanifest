@@ -1,0 +1,10 @@
+{
+  "name": "Vapt-Vupt",
+  "short_name": "Vapt-Vupt",
+  "description": "Transporte por demanda (demonstração)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F5F7",
+  "theme_color": "#FF0080",
+  "icons": []
+}
