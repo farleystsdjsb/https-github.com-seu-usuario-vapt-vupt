@@ -197,7 +197,7 @@ p { margin: 0; }
 }
 .map-legend-bar {
   width: 56px; height: 8px; border-radius: 4px;
-  background: linear-gradient(90deg, #ffd1e8, #ff80bf, #ff0080);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pink) 25%, var(--card)), color-mix(in srgb, var(--pink) 60%, var(--card)), var(--pink));
 }
 .map-regions {
   position: absolute; left: 12px; bottom: 12px;
@@ -549,6 +549,27 @@ p { margin: 0; }
 
 /* ------------------------------------------------------------ acessibilidade */
 :focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+/* ------------------------------------------------------------ paleta por aplicativo (VITE_APP_THEME no build) */
+/* Admin: preto + azul. Demais apps seguem rosa-choque até definirmos a cor de cada um. */
+[data-app="admin"] {
+  --pink: #2563eb;        /* azul: logo, botão principal, rota e pinos */
+  --pink-deep: #1d4ed8;   /* azul intenso: pressionado e botões de destaque */
+  --pink-soft: #e3ebff;   /* azul suave: seleções e destaques */
+}
+[data-app="admin"][data-theme="dark"] {
+  --pink-soft: #17264a;
+}
+/* Preto forte na barra superior do admin */
+[data-app="admin"] .topbar { background: var(--ink); color: var(--card); border-bottom-color: transparent; }
+[data-app="admin"] .topbar .btn-icon { background: transparent; border-color: transparent; color: inherit; box-shadow: none; }
+/* Texto branco sobre azul (contraste) */
+[data-app="admin"] .btn-primary,
+[data-app="admin"] .chip-active,
+[data-app="admin"] .avatar,
+[data-app="admin"] .demo-banner,
+[data-app="admin"] .demo-banner button,
+[data-app="admin"] .online-fab { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

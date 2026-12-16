@@ -19,6 +19,7 @@ goto :eof
 set "VITE_DEFAULT_ROLE=%~1"
 set "APP_LABEL=%~2"
 set "PKG_SUFFIX=%~4"
+set "VITE_APP_THEME=%~4"
 echo === Building %~3 (role=%~1 pkg=br.com.vaptvupt.%~4) ===
 call npm run build || exit /b 1
 call npx cap sync android || exit /b 1

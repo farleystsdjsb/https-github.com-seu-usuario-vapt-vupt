@@ -17,6 +17,7 @@ goto :eof
 
 :app
 set "VITE_DEFAULT_ROLE=%~1"
+set "VITE_APP_THEME=%~1"
 echo === Building %~3 (role=%~1) ===
 call npm run build -- --mode desktop || exit /b 1
 call npx electron-builder --win nsis --config desktop\%~2.json || exit /b 1

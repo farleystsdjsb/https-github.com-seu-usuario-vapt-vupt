@@ -8,12 +8,12 @@ export function Logo({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-label="Vapt-Vupt" role="img">
       {/* trilha de movimento: dois Vs com opacidade decrescente */}
-      <path d="M4 14 L10 26 L16 14" fill="none" stroke="#FF0080" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.35" />
-      <path d="M12 14 L18 26 L24 14" fill="none" stroke="#FF0080" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
+      <path d="M4 14 L10 26 L16 14" fill="none" style={{ stroke: "var(--pink)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.35" />
+      <path d="M12 14 L18 26 L24 14" fill="none" style={{ stroke: "var(--pink)" }} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity="0.65" />
       {/* marcador de mapa */}
       <path
         d="M34 6c-7.2 0-13 5.6-13 12.6C21 27.4 34 42 34 42s13-14.6 13-23.4C47 11.6 41.2 6 34 6z"
-        fill="#FF0080"
+        style={{ fill: "var(--pink)" }}
       />
       {/* V interno no marcador */}
       <path d="M28.5 16.5 L34 25 L39.5 16.5" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -217,9 +217,9 @@ export function MapView({ pickup, dropoff, driver, me, route, demand, regions, o
       >
         <defs>
           <radialGradient id="vv-demand" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#FF0080" stopOpacity="0.5" />
-            <stop offset="55%" stopColor="#FF80BF" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#FFD1E8" stopOpacity="0" />
+            <stop offset="0%" style={{ stopColor: "var(--pink)" }} stopOpacity="0.5" />
+            <stop offset="55%" style={{ stopColor: "var(--pink)" }} stopOpacity="0.28" />
+            <stop offset="100%" style={{ stopColor: "var(--pink)" }} stopOpacity="0" />
           </radialGradient>
         </defs>
 
