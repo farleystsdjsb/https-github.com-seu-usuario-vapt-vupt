@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Vapt-Vupt Admin</string>
+    <string name="app_name">Vapt-Vupt</string>
     <string name="title_activity_main">Vapt-Vupt</string>
     <string name="package_name">br.com.vaptvupt.app</string>
     <string name="custom_url_scheme">br.com.vaptvupt.app</string>
