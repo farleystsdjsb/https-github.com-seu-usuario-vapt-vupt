@@ -13,6 +13,17 @@ export const DEMO_CODE = "123456";
 
 const app = express();
 app.use(express.json());
+// CORS: os APKs rodam em localhost dentro do WebView e chamam a API hospedada (outra origem).
+app.use((req, res, next) => {
+  res.setHeader("Access-Control-Allow-Origin", req.headers.origin ?? "*");
+  res.setHeader("Access-Control-Allow-Headers", "content-type, authorization");
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+  if (req.method === "OPTIONS") {
+    res.status(204).end();
+    return;
+  }
+  next();
+});
 // arquivos privados (documentos e fotos) — fora da raiz web
 app.use("/files", express.static(STORAGE_DIR));
 
