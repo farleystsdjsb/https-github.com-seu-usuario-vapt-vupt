@@ -8,33 +8,34 @@ import { DriverApp } from "./driver";
 import { AdminApp } from "./admin";
 
 const DEMO_USERS = [
-  { label: "Ana (passageira)", phone: "(11) 91111-0001" },
-  { label: "Bruno (motorista)", phone: "(11) 92222-0002" },
-  { label: "Diego (motorista, docs pendentes)", phone: "(11) 92222-0003" },
-  { label: "Carla (admin)", phone: "(11) 93333-0003" },
+  { label: "Ana (passageira)", user: "ana", password: "123456" },
+  { label: "Bruno (motorista)", user: "bruno", password: "123456" },
+  { label: "Diego (motorista, docs pendentes)", user: "diego", password: "123456" },
+  { label: "Carla (admin) — carla@vaptvupt.com.br", user: "carla", password: "123456" },
 ];
 
 /** APKs por perfil: VITE_DEFAULT_ROLE entra direto como o usuário demo do papel. */
 const DEFAULT_ROLE = (import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "";
-const ROLE_DEMO_PHONE: Record<string, string> = {
-  passenger: "(11) 91111-0001",
-  driver: "(11) 92222-0002",
-  admin: "(11) 93333-0003",
+const ROLE_DEMO_USER: Record<string, string> = {
+  passenger: "ana",
+  driver: "bruno",
+  admin: "carla",
 };
 
 export function LoginScreen({ onLogged }: { onLogged: () => void }) {
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
+  const [ident, setIdent] = useState("");
+  const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
 
-  async function login(p: string, c = "123456", n?: string) {
+  async function login(user: string, pass: string) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<{ token: string }>("/api/auth/login", { phone: p, code: c, name: n });
+      const r = await api.post<{ token: string }>("/api/auth/login", { user, password: pass });
       setToken(r.token);
       onLogged();
     } catch (e) {
@@ -46,6 +47,22 @@ O servidor está rodando (npm start)?
 Este aparelho está na mesma rede Wi-Fi do computador?`
           : msg,
       );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function signup() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post<{ token: string }>("/api/auth/signup", {
+        user: ident.trim(), password, name: name.trim(), phone: phone.trim() || undefined,
+      });
+      setToken(r.token);
+      onLogged();
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -82,7 +99,9 @@ Este aparelho está na mesma rede Wi-Fi do computador?`
         className="card login-card"
         onSubmit={(e) => {
           e.preventDefault();
-          if (phone && (mode === "login" || name.trim())) login(phone, code || "123456", name.trim() || undefined);
+          if (mode === "login") {
+            if (ident && password) login(ident.trim(), password);
+          } else if (ident && password && name.trim()) signup();
         }}
       >
         {mode === "signup" && (
@@ -98,52 +117,70 @@ Este aparelho está na mesma rede Wi-Fi do computador?`
           </div>
         )}
         <div className="input-group">
-          <label htmlFor="vv-phone">Telefone</label>
+          <label htmlFor="vv-user">Usuário{mode === "login" ? " ou e-mail" : ""}</label>
           <input
-            id="vv-phone"
+            id="vv-user"
             className="input"
-            inputMode="tel"
-            placeholder="(11) 91111-0001"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            placeholder={mode === "login" ? "Ex.: ana ou carla@vaptvupt.com.br" : "Ex.: maria.silva"}
+            value={ident}
+            onChange={(e) => setIdent(e.target.value)}
+            autoComplete="username"
           />
         </div>
-        {mode === "login" && (
+        <div className="input-group">
+          <label htmlFor="vv-pass">Senha</label>
+          <input
+            id="vv-pass"
+            className="input"
+            type="password"
+            placeholder="Sua senha"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+          />
+        </div>
+        {mode === "signup" && (
           <div className="input-group">
-            <label htmlFor="vv-code">Código do SMS {<span className="muted small">(demo: 123456)</span>}</label>
+            <label htmlFor="vv-phone">Telefone (opcional)</label>
             <input
-              id="vv-code"
+              id="vv-phone"
               className="input"
-              inputMode="numeric"
-              placeholder="123456"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
+              inputMode="tel"
+              placeholder="(11) 9xxxx-xxxx"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
             />
           </div>
         )}
-        {mode === "login" && (
-          <div className="input-group">
-            <label htmlFor="vv-name">Nome (só para novos usuários)</label>
-            <input id="vv-name" className="input" placeholder="Opcional" value={name} onChange={(e) => setName(e.target.value)} />
-          </div>
-        )}
         {error && <p className="small" style={{ color: "#c0234a", fontWeight: 600 }}>{error}</p>}
-        <button className="btn btn-primary btn-block" disabled={busy || !phone || (mode === "signup" && !name.trim())}>
+        <button
+          className="btn btn-primary btn-block"
+          disabled={busy || !ident || !password || (mode === "signup" && !name.trim())}
+        >
           {mode === "signup" ? "Criar conta e entrar" : "Entrar"}
         </button>
         <p className="small muted center">
           {mode === "signup"
-            ? "Telefone novo? Sua conta de passageiro é criada na hora — em produção, com verificação por SMS."
-            : "Recuperação de acesso: em produção, código por SMS. Aqui, o código da demonstração é 123456."}
+            ? "Conta de passageiro criada na hora, com usuário e senha."
+            : "Administração entra pelo e-mail (carla@vaptvupt.com.br) com a mesma senha."}
         </p>
       </form>
 
       {mode === "login" && (
         <div className="col" style={{ alignItems: "center", gap: 8, width: "100%", maxWidth: 380 }}>
-          <p className="small muted center">Acessos de demonstração</p>
+          <p className="small muted center">Acessos de demonstração — senha 123456</p>
           <div className="demo-logins">
             {DEMO_USERS.map((u) => (
-              <button key={u.phone} className="chip" onClick={() => login(u.phone)} disabled={busy}>
+              <button
+                key={u.user}
+                className="chip"
+                onClick={() => {
+                  setIdent(u.user);
+                  setPassword(u.password);
+                  login(u.user, u.password);
+                }}
+                disabled={busy}
+              >
                 {u.label}
               </button>
             ))}
@@ -196,10 +233,10 @@ export function App() {
 
   // APK por perfil: loga automaticamente como o usuário demo do papel.
   useEffect(() => {
-    const phone = ROLE_DEMO_PHONE[DEFAULT_ROLE];
-    if (phone && !getToken()) {
+    const user = ROLE_DEMO_USER[DEFAULT_ROLE];
+    if (user && !getToken()) {
       api
-        .post<{ token: string }>("/api/auth/login", { phone, code: "123456" })
+        .post<{ token: string }>("/api/auth/login", { user, password: "123456" })
         .then((r) => {
           setToken(r.token);
           refresh();

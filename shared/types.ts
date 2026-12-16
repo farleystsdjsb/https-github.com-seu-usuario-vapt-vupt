@@ -27,6 +27,8 @@ export interface User {
   id: number;
   phone: string;
   name: string;
+  username: string | null;
+  email: string | null;
   photo: string | null;
   role: Role;
   rating: number;

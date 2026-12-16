@@ -51,16 +51,17 @@ Zera o banco e repovoa com os usuários demo, tarifas e configurações.
 
 ## Acessos de demonstração
 
-O código de verificação (SMS simulado) é sempre **`123456`**.
+Login normal: **usuário + senha**. A senha de todos os perfis de demonstração é **`123456`**.
+O administrador também entra pelo **e-mail** (`carla@vaptvupt.com.br`).
 
-| Perfil | Nome | Telefone | Observações |
-|---|---|---|---|
-| **Passageiro** | Ana Souza | `(11) 91111-0001` | Histórico e endereços salvos |
-| **Motorista aprovado** | Bruno Lima | `(11) 92222-0002` | Fiat Argo Prata · VUP-1A23 · nota 4,9 |
-| **Motorista pendente** | Diego Rocha | `(11) 92222-0003` | Documentos em análise — útil para testar o gate de aprovação |
-| **Administrador** | Carla Prudente | `(11) 93333-0003` | Painel completo |
+| Perfil | Nome | Usuário | E-mail | Observações |
+|---|---|---|---|---|
+| **Passageiro** | Ana Souza | `ana` | `ana@vaptvupt.com.br` | Histórico e endereços salvos |
+| **Motorista aprovado** | Bruno Lima | `bruno` | `bruno@vaptvupt.com.br` | Fiat Argo Prata · VUP-1A23 · nota 4,9 |
+| **Motorista pendente** | Diego Rocha | `diego` | `diego@vaptvupt.com.br` | Documentos em análise — útil para testar o gate de aprovação |
+| **Administrador** | Carla Prudente | `carla` | `carla@vaptvupt.com.br` | Painel completo |
 
-Na tela de login, escolha o perfil e digite o telefone. O botão **"Trocar perfil"** (flutuante, canto inferior direito) permite alternar sem perder a corrida em andamento — os dois perfis acompanham a mesma viagem em tempo real.
+Na tela de login, escolha o perfil pelos atalhos (preenchem usuário e senha) ou digite à mão. Em **Criar conta**, a conta de passageiro é criada na hora com usuário e senha. O botão **"Trocar perfil"** (flutuante, canto inferior direito) permite alternar sem perder a corrida em andamento — os dois perfis acompanham a mesma viagem em tempo real.
 
 ---
 
@@ -122,7 +123,7 @@ cd android && gradlew.bat assembleDebug
 > Instale no celular: copie o APK, abra e permita "fontes desconhecidas".
 > Para regerar os 4 APKs de uma vez: `scripts\build-apks.bat`.
 
-**Criar conta:** na tela de login há as abas **Entrar** e **Criar conta** — com telefone novo, a conta de passageiro é criada na hora (em produção, com verificação por SMS).
+**Criar conta:** na tela de login há as abas **Entrar** e **Criar conta** — preencha nome, usuário, senha e telefone (opcional); a conta de passageiro é criada na hora.
 
 ---
 
@@ -164,7 +165,7 @@ vaptivupt/
 | GPS do motorista | Avança ~24 km/h a cada 3 s no servidor | Geolocalização do aparelho |
 | Código de embarque | Exibido na tela ("o código chega por SMS") | SMS/WhatsApp |
 | Pagamentos | Eventos de pagamento via API | Pix, cartão tokenizado, dinheiro |
-| Verificação de telefone | Código fixo `123456` | SMS do provedor |
+| Verificação de acesso | Login usuário + senha (demo: senha `123456`) | SMS do provedor + senha real |
 | Navegação integrada | Abre navegador externo (Google Maps) | SDK de navegação |
 | Documentos | Upload para `data/storage/` (privado) | Supabase Storage |
 

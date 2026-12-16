@@ -191,6 +191,19 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE INDEX IF NOT EXISTS idx_positions_user ON positions (user_id, at);
   `,
   },
+  {
+    id: "003_login_user_senha",
+    sql: `
+    ALTER TABLE users ADD COLUMN username TEXT;
+    ALTER TABLE users ADD COLUMN password TEXT;
+    ALTER TABLE users ADD COLUMN email TEXT;
+    UPDATE users SET username = 'ana', email = 'ana@vaptvupt.com.br', password = '123456' WHERE phone = '(11) 91111-0001';
+    UPDATE users SET username = 'bruno', email = 'bruno@vaptvupt.com.br', password = '123456' WHERE phone = '(11) 92222-0002';
+    UPDATE users SET username = 'diego', email = 'diego@vaptvupt.com.br', password = '123456' WHERE phone = '(11) 92222-0003';
+    UPDATE users SET username = 'carla', email = 'carla@vaptvupt.com.br', password = '123456' WHERE phone = '(11) 93333-0003';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username);
+  `,
+  },
 ];
 
 export function migrate() {
@@ -259,6 +272,13 @@ export function seed() {
   const carla = Number(
     (insUser.run("(11) 93333-0003", "Carla Prudente", "admin", 5, 0, 0, 0, "2024-01-01", 0, null, null).lastInsertRowid)
   );
+
+  // login normal (usuário + senha); admin também entra pelo e-mail
+  const insLogin = db.prepare("UPDATE users SET username = ?, email = ?, password = ? WHERE id = ?");
+  insLogin.run("ana", "ana@vaptvupt.com.br", "123456", ana);
+  insLogin.run("bruno", "bruno@vaptvupt.com.br", "123456", bruno);
+  insLogin.run("diego", "diego@vaptvupt.com.br", "123456", diego);
+  insLogin.run("carla", "carla@vaptvupt.com.br", "123456", carla);
 
   db.prepare(
     "INSERT INTO vehicles (user_id, model, color, plate) VALUES (?, 'Fiat Argo', 'Prata', 'VUP-1A23')"

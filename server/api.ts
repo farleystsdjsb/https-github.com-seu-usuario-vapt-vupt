@@ -56,21 +56,56 @@ function driverOnly(req: Request, res: Response, next: NextFunction) {
 const me = (res: Response) => (res as Response & { user: User }).user;
 
 app.post("/api/auth/login", (req, res) => {
-  const { phone, code, name } = req.body as { phone?: string; code?: string; name?: string };
-  if (!phone) return res.status(400).json({ error: "Informe o telefone." });
-  if (code !== DEMO_CODE)
-    return res.status(401).json({ error: "Código incorreto. (Demonstração: use 123456.)" });
-  let user = D.userByPhone(phone);
-  if (!user) {
-    const r = db
-      .prepare("INSERT INTO users (phone, name, role) VALUES (?, ?, 'passenger')")
-      .run(phone, name?.trim() || "Passageiro Vapt-Vupt");
-    user = D.getUser(Number(r.lastInsertRowid))!;
+  const { user: ident, password, phone, code, name } = req.body as {
+    user?: string; password?: string; phone?: string; code?: string; name?: string;
+  };
+  let user: (User & { password?: string }) | undefined;
+  if (ident) {
+    // login normal: usuário ou e-mail + senha
+    if (!password) return res.status(400).json({ error: "Informe a senha." });
+    const who = String(ident).trim().toLowerCase();
+    user = db.prepare("SELECT * FROM users WHERE lower(username) = ? OR lower(email) = ?").get(who, who) as (User & { password?: string }) | undefined;
+    if (!user) return res.status(401).json({ error: "Usuário não encontrado." });
+    if (user.password !== password) return res.status(401).json({ error: "Senha incorreta." });
+  } else if (phone) {
+    // compatibilidade: telefone + código (legado)
+    if (code !== DEMO_CODE)
+      return res.status(401).json({ error: "Código incorreto. (Demonstração: use 123456.)" });
+    user = D.userByPhone(phone);
+    if (!user) {
+      const r = db
+        .prepare("INSERT INTO users (phone, name, role) VALUES (?, ?, 'passenger')")
+        .run(phone, name?.trim() || "Passageiro Vapt-Vupt");
+      user = D.getUser(Number(r.lastInsertRowid))!;
+    }
+  } else {
+    return res.status(400).json({ error: "Informe o usuário ou o telefone." });
   }
   if (user.blocked) return res.status(403).json({ error: "Usuário bloqueado." });
   const token = crypto.randomUUID();
   db.prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)").run(token, user.id);
-  res.json({ token, user });
+  const { password: _pw, ...safe } = user as User & { password?: string };
+  res.json({ token, user: safe });
+});
+
+app.post("/api/auth/signup", (req, res) => {
+  const { user: ident, password, name, phone } = req.body as {
+    user?: string; password?: string; name?: string; phone?: string;
+  };
+  const who = (ident ?? "").trim().toLowerCase();
+  if (!who || !password || !name?.trim())
+    return res.status(400).json({ error: "Preencha usuário, senha e nome." });
+  if (db.prepare("SELECT id FROM users WHERE lower(username) = ? OR lower(email) = ?").get(who, who))
+    return res.status(409).json({ error: "Esse usuário já existe. Tente outro." });
+  const ph = phone?.trim() || `+55 ${Math.floor(100000000 + Math.random() * 899999999)}`;
+  const r = db
+    .prepare("INSERT INTO users (phone, name, role, username, email, password) VALUES (?, ?, 'passenger', ?, ?, ?)")
+    .run(ph, name.trim(), who, `${who}@vaptvupt.com.br`, password);
+  const user = D.getUser(Number(r.lastInsertRowid))!;
+  const token = crypto.randomUUID();
+  db.prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)").run(token, user.id);
+  const { password: _pw2, ...safeUser } = user as User & { password?: string };
+  res.json({ token, user: safeUser });
 });
 
 app.post("/api/auth/logout", auth, (req, res) => {
