@@ -1,6 +1,6 @@
 // Casca do app: login, banner de demonstração, tema, troca de perfil e rotas por função.
 import { useEffect, useState } from "react";
-import { api, API_BASE, getToken, setToken, type Config } from "./api";
+import { api, apiBase, getToken, setToken, type Config } from "./api";
 import { useSession, useTheme } from "./useSession";
 import { Logo, Wordmark, IconMoon, IconSun, IconRefresh, IconX } from "./ui";
 import { PassengerApp } from "./passenger";
@@ -42,7 +42,7 @@ export function LoginScreen({ onLogged }: { onLogged: () => void }) {
       const msg = (e as Error).message;
       setError(
         /fetch/i.test(msg)
-          ? `Não consegui falar com o servidor (${API_BASE}).
+          ? `Não consegui falar com o servidor (${apiBase() || "local"}).
 O plano gratuito demora uns 50 segundos para acordar —
 veja a internet e tente de novo em instantes.`
           : msg,

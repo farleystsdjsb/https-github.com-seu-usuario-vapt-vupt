@@ -1,0 +1,21 @@
+{
+  "appId": "com.vaptvupt.motorista",
+  "productName": "Vapt-Vupt Motorista",
+  "directories": { "output": "installer" },
+  "files": [
+    "desktop/main.cjs",
+    "desktop/server.cjs",
+    "dist/**/*",
+    "assets/icon.png",
+    "package.json"
+  ],
+  "win": { "icon": "assets/icon.png", "target": "nsis" },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "Vapt-Vupt Motorista",
+    "artifactName": "Vapt-Vupt-Motorista-Setup.exe"
+  }
+}

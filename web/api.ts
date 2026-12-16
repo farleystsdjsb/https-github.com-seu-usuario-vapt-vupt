@@ -57,21 +57,54 @@ export class ApiError extends Error {
   }
 }
 
-export const API_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+// Modo híbrido: tenta o servidor hospedado (Render) primeiro; se não responder,
+// cai no servidor local embutido (mesmo app, BASE vazia). A escolha fica gravada.
+const RENDER_BASE: string = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+const BASE_KEY = "vv_api_base";
+let BASE: string = localStorage.getItem(BASE_KEY) ?? RENDER_BASE;
+let baseDecidida = false;
+
+/** Sonda o Render (até 6 s). Sem internet, usa o servidor local e lembra a escolha. */
+export async function ensureBase(): Promise<string> {
+  if (baseDecidida) return BASE;
+  if (BASE !== RENDER_BASE) {
+    baseDecidida = true; // usuário já fixou o servidor local antes
+    return BASE;
+  }
+  if (!RENDER_BASE) {
+    baseDecidida = true;
+    return BASE;
+  }
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const r = await fetch(`${RENDER_BASE}/api/config`, { signal: ctrl.signal });
+    if (r.ok) BASE = RENDER_BASE;
+    else BASE = "";
+  } catch {
+    BASE = "";
+  } finally {
+    clearTimeout(t);
+  }
+  localStorage.setItem(BASE_KEY, BASE);
+  baseDecidida = true;
+  return BASE;
+}
+
+/** BASE atual (para mensagens de erro). */
+export function apiBase(): string {
+  return BASE;
+}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export async function call<T = unknown>(
-  method: string,
-  path: string,
-  body?: unknown
-): Promise<T> {
+async function callOn<T>(base: string, method: string, path: string, body?: unknown): Promise<T> {
   const token = getToken();
   let r: Response;
   // Re-tenta até 3x: o plano free do Render dorme e a primeira chamada demora a acordar o servidor.
   for (let attempt = 1; ; attempt++) {
     try {
-      r = await fetch(`${API_BASE}${path}`, {
+      r = await fetch(`${base}${path}`, {
         method,
         headers: {
           "content-type": "application/json",
@@ -104,6 +137,25 @@ export async function call<T = unknown>(
   return data as T;
 }
 
+export async function call<T = unknown>(
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<T> {
+  const base = await ensureBase();
+  try {
+    return await callOn<T>(base, method, path, body);
+  } catch (e) {
+    // Se o hospedado falhou de vez e estávamos nele, tenta o local uma vez (modo híbrido).
+    if (base === RENDER_BASE && RENDER_BASE !== "" && e instanceof ApiError && e.status === 0) {
+      BASE = "";
+      localStorage.setItem(BASE_KEY, BASE);
+      return await callOn<T>(BASE, method, path, body);
+    }
+    throw e;
+  }
+}
+
 export const api = {
   get: <T,>(p: string) => call<T>("GET", p),
   post: <T,>(p: string, b?: unknown) => call<T>("POST", p, b),
@@ -115,10 +167,11 @@ export const api = {
 export function openEvents(onEvent: (ev: unknown) => void): () => void {
   let es: EventSource | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  function connect() {
+  async function connect() {
     const token = getToken();
     if (!token) return;
-    es = new EventSource(`${API_BASE}/api/events?token=${token}`);
+    const base = await ensureBase();
+    es = new EventSource(`${base}/api/events?token=${token}`);
     es.onmessage = (m) => {
       try {
         onEvent(JSON.parse(m.data));
