@@ -1,16 +1,21 @@
 // Gera os ícones Android (mipmaps) conforme a paleta do aplicativo.
 // Uso: node scripts/make-icons.mjs [passageiro|motorista|admin|app]
-// - admin  -> ícone preto + azul
-// - demais -> ícone rosa-choque (padrão da marca)
+// - admin      -> ícone preto + azul
+// - passageiro -> ícone rosa claro
+// - demais     -> ícone rosa-choque (padrão da marca)
 import sharp from "sharp";
 
 const theme = process.argv[2] || "app";
-const admin = theme === "admin";
-
-const BG = admin ? "#101014" : "#FF0080";          // fundo do ícone
-const V_COLOR = admin ? "#2563EB" : "#101014";     // Vs em movimento
-const PIN_CIRCLE = admin ? "#2563EB" : "#FF0080";  // círculo dentro do marcador
-const ADAPT_BG = admin ? "#101014" : "#FFFFFF";    // camada de fundo do ícone adaptativo
+const TEMAS = {
+  passageiro: { bg: "#FFE5F2", v: "#FF0080", pin: "#FF0080", adaptBg: "#FFE5F2" },
+  admin:      { bg: "#101014", v: "#2563EB", pin: "#2563EB", adaptBg: "#101014" },
+  padrao:     { bg: "#FF0080", v: "#101014", pin: "#FF0080", adaptBg: "#FFFFFF" },
+};
+const T = TEMAS[theme] || TEMAS.padrao;
+const BG = T.bg;                 // fundo do ícone
+const V_COLOR = T.v;             // Vs em movimento
+const PIN_CIRCLE = T.pin;        // círculo dentro do marcador
+const ADAPT_BG = T.adaptBg;      // camada de fundo do ícone adaptativo
 
 const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
