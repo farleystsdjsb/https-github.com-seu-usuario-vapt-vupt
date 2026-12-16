@@ -16,6 +16,13 @@ const DEMO_USERS = [
 
 /** APKs por perfil: VITE_DEFAULT_ROLE entra direto como o usuário demo do papel. */
 const DEFAULT_ROLE = (import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "";
+/** Nome real de cada aplicativo (mostrado em discreto na tela de login). */
+const IS_ELECTRON = typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent);
+const APP_FULL_NAME =
+  DEFAULT_ROLE === "passenger" ? "Vapt-Vupt Passageiro"
+  : DEFAULT_ROLE === "driver" ? "Vapt-Vupt Motorista"
+  : DEFAULT_ROLE === "admin" ? (IS_ELECTRON ? "Vapt-Vupt Painel ADM" : "Vapt-Vupt Admin")
+  : "Vapt-Vupt";
 const ROLE_DEMO_USER: Record<string, string> = {
   passenger: "ana",
   driver: "bruno",
@@ -75,7 +82,7 @@ veja a internet e tente de novo em instantes.`
         <h1 style={{ fontSize: 30, fontWeight: 800, letterSpacing: -1 }}>
           Vapt<span style={{ color: "var(--pink)" }}>-</span>Vupt
         </h1>
-        <p className="muted">Transporte por demanda — demonstração</p>
+        <p className="muted">Transporte particular</p>
       </div>
 
       <div className="tabs" style={{ maxWidth: 380, width: "100%", margin: "8px auto 0" }}>
@@ -187,6 +194,10 @@ veja a internet e tente de novo em instantes.`
           </div>
         </div>
       )}
+
+      <p className="small muted center" style={{ marginTop: 8, opacity: 0.7 }}>
+        {APP_FULL_NAME}
+      </p>
     </div>
   );
 }
