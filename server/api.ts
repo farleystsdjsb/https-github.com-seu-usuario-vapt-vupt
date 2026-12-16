@@ -871,13 +871,23 @@ app.get(
 
 // ---------------------------------------------------------------- boot
 
+// Timer de simulação do servidor ativo (um por processo; testes reiniciam o servidor).
+let simTimer: ReturnType<typeof setInterval> | null = null;
+
+/** Para o timer de simulação (testes chamam antes do reset do banco). */
+export function stopServer(): void {
+  if (simTimer) clearInterval(simTimer);
+  simTimer = null;
+}
+
 export async function startServer(port = Number(process.env.PORT ?? 3000)) {
   await migrate();
   const hasUsers = (await getOne<{ n: number | string }>("SELECT COUNT(*) n FROM users"))?.n;
   if (!hasUsers || Number(hasUsers) === 0) await seed();
   void ensureBucket();
 
-  const timer = setInterval(() => {
+  if (simTimer) clearInterval(simTimer); // boot anterior no mesmo processo (testes)
+  simTimer = setInterval(() => {
     void (async () => {
       try {
         await D.expireOffers();
@@ -887,7 +897,7 @@ export async function startServer(port = Number(process.env.PORT ?? 3000)) {
       }
     })();
   }, 3000);
-  (timer as unknown as { unref?: () => void }).unref?.();
+  (simTimer as unknown as { unref?: () => void }).unref?.();
 
   const dist = process.env.VV_STATIC_DIR ?? path.join(process.cwd(), "dist");
   if (fs.existsSync(dist)) {

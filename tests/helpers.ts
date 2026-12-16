@@ -4,7 +4,7 @@ import path from "node:path";
 
 process.env.VV_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "vv-test-"));
 
-const { startServer } = await import("../server/api.js");
+const { startServer, stopServer } = await import("../server/api.js");
 const { resetDatabase } = await import("../server/db.js");
 
 export interface Api {
@@ -13,6 +13,7 @@ export interface Api {
 }
 
 export async function boot() {
+  stopServer(); // timer do boot anterior: nada de consultar tabelas já derrubadas
   await resetDatabase(); // banco limpo por teste
   const server = await startServer(0);
   server.unref(); // não segura o event loop em testes

@@ -11,7 +11,7 @@
     "dev": "concurrently -n api,web -c magenta,cyan \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx server/index.ts",
-    "test": "node --import tsx --test tests/*.test.ts",
+    "test": "node --import tsx --test --test-concurrency=1 --test-force-exit tests/*.test.ts",
     "reset": "tsx server/reset.ts",
     "dist:desktop": "esbuild server/index.ts --bundle --platform=node --format=cjs --outfile=desktop/server.cjs --log-level=warning && vite build --mode desktop && electron-builder --win nsis"
   },

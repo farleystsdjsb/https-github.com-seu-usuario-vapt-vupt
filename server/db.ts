@@ -144,10 +144,10 @@ async function queryRows(text: string, params: unknown[]): Promise<Record<string
   }
   const client = (await pg())!;
   const q = toPgPlaceholders(toPgText(text));
-  type Q = (q: string, ...p: unknown[]) => Promise<Record<string, unknown>[]>;
+  type Pg = { unsafe: (q: string, params: unknown[]) => Promise<Record<string, unknown>[]> };
   const rows = txClient
-    ? await (txClient as unknown as Q)(q, ...params)
-    : await (client as unknown as Q)(q, ...params);
+    ? await (txClient as unknown as Pg).unsafe(q, params)
+    : await (client as unknown as Pg).unsafe(q, params);
   return rows;
 }
 
@@ -170,10 +170,10 @@ export async function runSql(
   }
   const client = (await pg())!;
   const q = toPgPlaceholders(toPgText(sql)) + returningFor(sql);
-  type Q = (q: string, ...p: unknown[]) => Promise<Record<string, unknown>[]>;
+  type Pg = { unsafe: (q: string, params: unknown[]) => Promise<Record<string, unknown>[]> };
   const rows = txClient
-    ? await (txClient as unknown as Q)(q, ...params)
-    : await (client as unknown as Q)(q, ...params);
+    ? await (txClient as unknown as Pg).unsafe(q, params)
+    : await (client as unknown as Pg).unsafe(q, params);
   return { changes: rows.length, lastInsertRowid: Number((rows[0] as { id?: number } | undefined)?.id ?? 0) };
 }
 
