@@ -43,8 +43,8 @@ export function LoginScreen({ onLogged }: { onLogged: () => void }) {
       setError(
         /fetch/i.test(msg)
           ? `Não consegui falar com o servidor (${API_BASE}).
-O servidor está rodando (npm start)?
-Este aparelho está na mesma rede Wi-Fi do computador?`
+O plano gratuito demora uns 50 segundos para acordar —
+veja a internet e tente de novo em instantes.`
           : msg,
       );
     } finally {
