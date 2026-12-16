@@ -100,19 +100,37 @@ app.post("/api/auth/login", (req, res) => {
 });
 
 app.post("/api/auth/signup", (req, res) => {
-  const { user: ident, password, name, phone } = req.body as {
+  const { user: ident, password, name, phone, role, vehicle } = req.body as {
     user?: string; password?: string; name?: string; phone?: string;
+    role?: string; vehicle?: { model?: string; color?: string; plate?: string };
   };
   const who = (ident ?? "").trim().toLowerCase();
   if (!who || !password || !name?.trim())
     return res.status(400).json({ error: "Preencha usuário, senha e nome." });
   if (db.prepare("SELECT id FROM users WHERE lower(username) = ? OR lower(email) = ?").get(who, who))
     return res.status(409).json({ error: "Esse usuário já existe. Tente outro." });
+  const newRole = role === "driver" || role === "admin" ? role : "passenger";
   const ph = phone?.trim() || `+55 ${Math.floor(100000000 + Math.random() * 899999999)}`;
   const r = db
-    .prepare("INSERT INTO users (phone, name, role, username, email, password) VALUES (?, ?, 'passenger', ?, ?, ?)")
-    .run(ph, name.trim(), who, `${who}@vaptvupt.com.br`, password);
-  const user = D.getUser(Number(r.lastInsertRowid))!;
+    .prepare("INSERT INTO users (phone, name, role, username, email, password) VALUES (?, ?, ?, ?, ?, ?)")
+    .run(ph, name.trim(), newRole, who, `${who}@vaptvupt.com.br`, password);
+  const uid = Number(r.lastInsertRowid);
+  if (newRole === "driver") {
+    const v = vehicle ?? {};
+    if (v.model?.trim() && v.color?.trim() && v.plate?.trim())
+      db
+        .prepare("INSERT INTO vehicles (user_id, model, color, plate) VALUES (?, ?, ?, ?)")
+        .run(uid, v.model.trim(), v.color.trim(), v.plate.trim().toUpperCase());
+    // modo demonstração aprova CNH/CRLV na hora; produção deixa pendente para o painel
+    const st = setting("demo_mode", "1") === "1" ? "approved" : "pending";
+    const insDoc = db.prepare(
+      "INSERT INTO documents (user_id, kind, file_path, status, reviewed_at) VALUES (?, ?, ?, ?, ?)"
+    );
+    const when = new Date().toISOString();
+    for (const kind of ["cnh", "crlv", "selfie", "vehicle_doc"])
+      insDoc.run(uid, kind, `storage/doc-${uid}-${kind}.jpg`, st, st === "approved" ? when : null);
+  }
+  const user = D.getUser(uid)!;
   const token = crypto.randomUUID();
   db.prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)").run(token, user.id);
   const { password: _pw2, ...safeUser } = user as User & { password?: string };

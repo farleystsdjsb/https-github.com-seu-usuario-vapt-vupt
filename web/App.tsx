@@ -1,13 +1,13 @@
 // Casca do app: login, banner de demonstração, tema, troca de perfil e rotas por função.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { api, apiBase, getToken, setToken, type Config } from "./api";
 import { useSession, useTheme } from "./useSession";
-import { Logo, Wordmark, IconMoon, IconSun, IconRefresh, IconX } from "./ui";
+import { Logo, Wordmark, IconMoon, IconSun, IconRefresh, IconX, IconUser, IconCar, IconShield } from "./ui";
 import { PassengerApp } from "./passenger";
 import { DriverApp } from "./driver";
 import { AdminApp } from "./admin";
 
-/** APKs por perfil: VITE_DEFAULT_ROLE entra direto como o usuário demo do papel. */
+/** APKs por perfil: define o nome do app e a função já marcada no cadastro. */
 const DEFAULT_ROLE = (import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "";
 /** Nome real de cada aplicativo (mostrado em discreto na tela de login). */
 const IS_ELECTRON = typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent);
@@ -16,17 +16,25 @@ const APP_FULL_NAME =
   : DEFAULT_ROLE === "driver" ? "Vapt-Vupt Motorista"
   : DEFAULT_ROLE === "admin" ? (IS_ELECTRON ? "Vapt-Vupt Painel ADM" : "Vapt-Vupt Admin")
   : "Vapt-Vupt";
-const ROLE_DEMO_USER: Record<string, string> = {
-  passenger: "ana",
-  driver: "bruno",
-  admin: "carla",
-};
+
+type SignupRole = "passenger" | "driver" | "admin";
+const SIGNUP_ROLES: { role: SignupRole; label: string; Icon: (p: { size?: number }) => ReactElement }[] = [
+  { role: "passenger", label: "Passageiro", Icon: IconUser },
+  { role: "driver", label: "Motorista", Icon: IconCar },
+  { role: "admin", label: "Administração", Icon: IconShield },
+];
+const DEFAULT_SIGNUP_ROLE: SignupRole =
+  DEFAULT_ROLE === "driver" ? "driver" : DEFAULT_ROLE === "admin" ? "admin" : "passenger";
 
 export function LoginScreen({ onLogged }: { onLogged: () => void }) {
   const [ident, setIdent] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [role, setRole] = useState<SignupRole>(DEFAULT_SIGNUP_ROLE);
+  const [carModel, setCarModel] = useState("");
+  const [carColor, setCarColor] = useState("");
+  const [carPlate, setCarPlate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
@@ -58,6 +66,10 @@ veja a internet e tente de novo em instantes.`
     try {
       const r = await api.post<{ token: string }>("/api/auth/signup", {
         user: ident.trim(), password, name: name.trim(), phone: phone.trim() || undefined,
+        role,
+        vehicle: role === "driver"
+          ? { model: carModel.trim(), color: carColor.trim(), plate: carPlate.trim() }
+          : undefined,
       });
       setToken(r.token);
       onLogged();
@@ -106,6 +118,25 @@ veja a internet e tente de novo em instantes.`
       >
         {mode === "signup" && (
           <div className="input-group">
+            <label>Você entra como</label>
+            <div className="role-picker">
+              {SIGNUP_ROLES.map(({ role: r, label, Icon }) => (
+                <button
+                  key={r}
+                  type="button"
+                  className={role === r ? "role-btn role-btn-on" : "role-btn"}
+                  aria-pressed={role === r}
+                  onClick={() => setRole(r)}
+                >
+                  <Icon size={20} />
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {mode === "signup" && (
+          <div className="input-group">
             <label htmlFor="vv-name">Seu nome</label>
             <input
               id="vv-name"
@@ -139,6 +170,35 @@ veja a internet e tente de novo em instantes.`
             autoComplete={mode === "login" ? "current-password" : "new-password"}
           />
         </div>
+        {mode === "signup" && role === "driver" && (
+          <div className="input-group">
+            <label htmlFor="vv-car">Seu carro (modelo, cor e placa — opcional)</label>
+            <div style={{ display: "flex", gap: 8 }}>
+              <input
+                id="vv-car"
+                className="input"
+                style={{ flex: 2 }}
+                placeholder="Ex.: Fiat Argo"
+                value={carModel}
+                onChange={(e) => setCarModel(e.target.value)}
+              />
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                placeholder="Cor"
+                value={carColor}
+                onChange={(e) => setCarColor(e.target.value)}
+              />
+              <input
+                className="input"
+                style={{ flex: 1 }}
+                placeholder="Placa"
+                value={carPlate}
+                onChange={(e) => setCarPlate(e.target.value)}
+              />
+            </div>
+          </div>
+        )}
         {mode === "signup" && (
           <div className="input-group">
             <label htmlFor="vv-phone">Telefone (opcional)</label>
@@ -207,20 +267,6 @@ export function App() {
   const [theme, toggleTheme] = useTheme();
   const [config, setConfig] = useState<Config | null>(null);
   const [resetting, setResetting] = useState(false);
-
-  // APK por perfil: loga automaticamente como o usuário demo do papel.
-  useEffect(() => {
-    const user = ROLE_DEMO_USER[DEFAULT_ROLE];
-    if (user && !getToken()) {
-      api
-        .post<{ token: string }>("/api/auth/login", { user, password: "123456" })
-        .then((r) => {
-          setToken(r.token);
-          refresh();
-        })
-        .catch(() => {});
-    }
-  }, [refresh]);
 
   useEffect(() => {
     api.get<Config>("/api/config").then(setConfig).catch(() => {});
