@@ -14,5 +14,7 @@ android/local.properties
 
 # Temporários
 *.log
-manual-tmp.htmlinstaller/
+manual-tmp.html
+installer/
+
 desktop/server.cjs
