@@ -44,6 +44,7 @@
     "@capacitor/android": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "express": "^4.21.2",
+    "postgres": "^4.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

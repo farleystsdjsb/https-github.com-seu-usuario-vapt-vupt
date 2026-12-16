@@ -5,7 +5,7 @@ import { boot } from "./helpers.js";
 test("tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos", async () => {
   await boot(); // garante banco semeado
   const { computeFare, getTariff } = await import("../server/domain.js");
-  const t = getTariff("São Paulo", "economico");
+  const t = await getTariff("São Paulo", "economico");
   assert.equal(t.flag, 4);
   assert.equal(t.per_km, 2);
   assert.equal(t.per_min, 0.3);
@@ -21,7 +21,7 @@ test("tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos", async 
 test("tarifa: piso mínimo se aplica em corridas curtas", async () => {
   await boot();
   const { computeFare, getTariff } = await import("../server/domain.js");
-  const t = getTariff("São Paulo", "economico");
+  const t = await getTariff("São Paulo", "economico");
   // 4 + 2*1 + 0.3*5 = 7.50 < mínimo 8.00
   assert.equal(computeFare(t, 1, 5), 8);
 });

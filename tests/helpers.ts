@@ -5,7 +5,7 @@ import path from "node:path";
 process.env.VV_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "vv-test-"));
 
 const { startServer } = await import("../server/api.js");
-const { db, resetDatabase } = await import("../server/db.js");
+const { resetDatabase } = await import("../server/db.js");
 
 export interface Api {
   token: string;
@@ -13,7 +13,7 @@ export interface Api {
 }
 
 export async function boot() {
-  resetDatabase(); // banco limpo por teste
+  await resetDatabase(); // banco limpo por teste
   const server = await startServer(0);
   server.unref(); // não segura o event loop em testes
   const addr = server.address() as { port: number };
@@ -57,7 +57,7 @@ export async function boot() {
   const diego = await api(await login("(11) 92222-0003"));
   const carla = await api(await login("(11) 93333-0003"));
 
-  return { base, api, login, ana, bruno, diego, carla, db, close: () => server.close() };
+  return { base, api, login, ana, bruno, diego, carla, close: () => server.close() };
 }
 
 export type Boot = Awaited<ReturnType<typeof boot>>;

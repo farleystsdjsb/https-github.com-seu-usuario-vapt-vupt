@@ -9,3 +9,15 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: VV_DB
+        value: "postgres"
+      # Cole no dashboard: connection string do Supabase (Postgres) — Settings > Database
+      - key: DATABASE_URL
+        sync: false
+      # Supabase Storage (arquivos privados): Settings > API
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: "documentos"

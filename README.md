@@ -33,8 +33,27 @@ npm start
 ### No ar (Render — plano free)
 - **App:** https://https-github-com-seu-usuario-vapt-vupt.onrender.com
 - Deploy automático a cada `git push` na branch `main` (Dockerfile incluso)
-- Plano free: dorme após 15 min sem uso (~50 s para acordar) e o banco reinicia no cenário de demonstração
+- Plano free: dorme após 15 min sem uso (~50 s para acordar)
 - Os 4 APKs já apontam para essa URL — funcionam em qualquer rede
+
+### Persistência: SQLite local ou Supabase (Postgres)
+O servidor escolhe o banco assim que sobe:
+- **Sem `DATABASE_URL`** → SQLite local (`data/vaptvupt.db`) + arquivos em disco. Ótimo para testar hoje.
+- **Com `DATABASE_URL`** → Postgres do **Supabase** (free: 500 MB) e, com `SUPABASE_URL` + `SUPABASE_SERVICE_KEY`, arquivos privados (documentos e fotos) no **Supabase Storage** (free: 1 GB) em vez do disco local.
+
+Variáveis de ambiente:
+
+| Variável | Valor | Efeito |
+|---|---|---|
+| `DATABASE_URL` | connection string do Supabase (porta 6543) | usa Postgres; senão, cai para SQLite com aviso |
+| `SUPABASE_URL` | URL do projeto Supabase | Storage de arquivos privados |
+| `SUPABASE_SERVICE_KEY` | chave `service_role` | acesso ao bucket privado `documentos` |
+| `SUPABASE_BUCKET` | `documentos` (padrão) | nome do bucket |
+| `VV_DB` | `postgres` \| `sqlite` | força o modo (opcional) |
+
+No Render, adicione `DATABASE_URL`, `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` no serviço (o `render.yaml` já reserva os campos). Sem elas, tudo continua funcionando em SQLite local.
+
+No navegador, `GET /api/config` informa o modo ativo: `{ "db": "postgres|sqlite", "storage": "supabase|local" }`.
 
 ### Testes
 ```bash
@@ -78,7 +97,7 @@ Na tela de login, escolha o perfil pelos atalhos (preenchem usuário e senha) ou
 
 ---
 
-## Testes realizados (11/11 ✔)
+## Testes realizados (12/12 ✔)
 
 | Teste | Resultado |
 |---|---|
@@ -93,6 +112,7 @@ Na tela de login, escolha o perfil pelos atalhos (preenchem usuário e senha) ou
 | Reconexão: estado da corrida é restaurado em nova sessão | ✔ |
 | Dinheiro: registro separado e repasse do motorista | ✔ |
 | Compartilhamento: link temporário revogável e encerrado ao cancelar | ✔ |
+| Cadastro cria passageiro, motorista com docs aprovados na demo e admin | ✔ |
 
 `tsc --noEmit` sem erros · `vite build` OK (~224 kB JS / 14 kB CSS).
 

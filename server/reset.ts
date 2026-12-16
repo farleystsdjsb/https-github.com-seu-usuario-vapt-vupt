@@ -1,4 +1,4 @@
 import { migrate, resetDatabase } from "./db.js";
-migrate();
-resetDatabase();
+await migrate();
+await resetDatabase();
 console.log("Cenário de demonstração reiniciado.");
