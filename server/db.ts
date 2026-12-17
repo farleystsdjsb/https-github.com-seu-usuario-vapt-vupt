@@ -427,6 +427,14 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     ON CONFLICT (username) DO NOTHING;
   `,
   },
+  {
+    // Recuperação de senha: código temporário (15 min) gravado no usuário.
+    id: "005_reset_senha",
+    sql: `
+    ALTER TABLE users ADD COLUMN reset_code TEXT;
+    ALTER TABLE users ADD COLUMN reset_code_at TEXT;
+  `,
+  },
 ];
 
 export async function migrate() {

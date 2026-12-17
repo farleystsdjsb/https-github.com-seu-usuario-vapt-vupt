@@ -17,12 +17,18 @@ const ADMIN_EMAIL = (process.env.ADMIN_EMAIL ?? "farleyevolucao@gmail.com").trim
 const ROLE_LABEL: Record<string, string> = { passenger: "Passageiro", driver: "Motorista", admin: "Administração" };
 const ROLE_APP: Record<string, string> = { passenger: "Vapt-Vupt Passageiro", driver: "Vapt-Vupt Motorista", admin: "Vapt-Vupt Painel ADM" };
 
-/** Cada app só aceita o seu papel; o Painel ADM só aceita o e-mail do administrador. null = liberado. */
-function appAccess(appId: string, user: { role: string; email: string | null }): string | null {
-  if (appId === "admin")
-    return String(user.email ?? "").trim().toLowerCase() !== ADMIN_EMAIL
-      ? `Este painel só aceita o administrador (${ADMIN_EMAIL}).`
-      : null;
+/** Cada app só aceita o seu papel; o Painel ADM só aceita o administrador (e-mail ou usuário farley). null = liberado. */
+function appAccess(
+  appId: string,
+  user: { role: string; email: string | null; username?: string | null }
+): string | null {
+  if (appId === "admin") {
+    // O usuário farley sempre entra — assim a troca de e-mail nunca tranca o painel.
+    const ok =
+      String(user.email ?? "").trim().toLowerCase() === ADMIN_EMAIL ||
+      String(user.username ?? "").trim().toLowerCase() === "farley";
+    return ok ? null : `Este painel só aceita o administrador (${ADMIN_EMAIL}).`;
+  }
   if (appId === "passenger" || appId === "driver")
     return user.role !== appId
       ? `Esta conta é de ${ROLE_LABEL[user.role] ?? user.role}. Use o ${ROLE_APP[user.role] ?? "app certo"}.`
@@ -148,6 +154,59 @@ app.post(
   })
 );
 
+// ------------------------------------------------- recuperação de senha
+// Sem SMTP ainda: o código é gerado aqui e o app mostra na tela com a
+// indicação de "e-mail simulado". Validade: 15 minutos.
+const RESET_TTL_MS = 15 * 60 * 1000;
+
+app.post(
+  "/api/auth/forgot",
+  h(async (req, res) => {
+    const { user: ident } = req.body as { user?: string };
+    const who = String(ident ?? "").trim().toLowerCase();
+    if (!who) return res.status(400).json({ error: "Informe o usuário ou e-mail." });
+    const user = await getOne<User & { password?: string }>(
+      "SELECT * FROM users WHERE lower(username) = ? OR lower(email) = ?",
+      who,
+      who
+    );
+    if (!user) return res.status(404).json({ error: "Não achei essa conta. Confira o usuário ou e-mail." });
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    await runSql(
+      "UPDATE users SET reset_code = ?, reset_code_at = datetime('now') WHERE id = ?",
+      code,
+      user.id
+    );
+    res.json({ sent: true, email: user.email ?? user.username, username: user.username, code });
+  })
+);
+
+app.post(
+  "/api/auth/reset",
+  h(async (req, res) => {
+    const { user: ident, code, password } = req.body as { user?: string; code?: string; password?: string };
+    const who = String(ident ?? "").trim().toLowerCase();
+    if (!who) return res.status(400).json({ error: "Informe o usuário ou e-mail." });
+    const user = await getOne<User & { password?: string; reset_code?: string | null; reset_code_at?: string | null }>(
+      "SELECT * FROM users WHERE lower(username) = ? OR lower(email) = ?",
+      who,
+      who
+    );
+    if (!user?.reset_code || user.reset_code !== String(code ?? "").trim())
+      return res.status(422).json({ error: "Código incorreto. Confira e tente de novo." });
+    const raw = String(user.reset_code_at ?? "");
+    // datetime('now') guarda UTC como "AAAA-MM-DD HH:MM:SS"; aceita também ISO completo.
+    const at = raw ? new Date(raw.includes("T") ? raw : raw.replace(" ", "T") + "Z").getTime() : 0;
+    if (!at || Number.isNaN(at) || Date.now() - at > RESET_TTL_MS)
+      return res.status(422).json({ error: "Código expirou (15 min). Peça outro." });
+    if (!password || password.length < 6)
+      return res.status(422).json({ error: "A senha nova precisa de pelo menos 6 caracteres." });
+    await runSql("UPDATE users SET password = ?, reset_code = NULL, reset_code_at = NULL WHERE id = ?", password, user.id);
+    await runSql("INSERT INTO audit (actor_id, action, data) VALUES (?, 'senha_redefinida', ?)", user.id, JSON.stringify({ via: "codigo" }));
+    res.json({ ok: true });
+  })
+);
+
 app.post(
   "/api/auth/signup",
   h(async (req, res) => {
@@ -212,6 +271,44 @@ app.get(
     const active = (await D.activeRideForUser(u.id)) ?? null;
     const offers = u.role === "driver" ? await D.pendingOffersForDriver(u.id) : [];
     res.json({ user: u, vehicle: vehicle ?? null, documents, activeRide: active, offers });
+  })
+);
+
+// ------------------------------------------------ conta do próprio usuário
+
+// Trocar a própria senha (logado, informando a atual).
+app.post(
+  "/api/me/password",
+  auth,
+  h(async (req, res) => {
+    const { current, next } = req.body as { current?: string; next?: string };
+    const u = me(res);
+    if (!next || next.length < 6)
+      return res.status(422).json({ error: "A senha nova precisa de pelo menos 6 caracteres." });
+    const row = await getOne<{ password: string | null }>("SELECT password FROM users WHERE id = ?", u.id);
+    if ((row?.password ?? "") !== (current ?? ""))
+      return res.status(422).json({ error: "Senha atual incorreta." });
+    await runSql("UPDATE users SET password = ? WHERE id = ?", next, u.id);
+    await runSql("INSERT INTO audit (actor_id, action, data) VALUES (?, 'senha_trocada', ?)", u.id, JSON.stringify({}));
+    res.json({ ok: true });
+  })
+);
+
+// Trocar o próprio e-mail — a recuperação de senha usa este e-mail.
+app.post(
+  "/api/me/email",
+  auth,
+  h(async (req, res) => {
+    const { email } = req.body as { email?: string };
+    const em = String(email ?? "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))
+      return res.status(422).json({ error: "E-mail inválido." });
+    const u = me(res);
+    const dup = await getOne<{ id: number }>("SELECT id FROM users WHERE lower(email) = ? AND id != ?", em, u.id);
+    if (dup) return res.status(409).json({ error: "Esse e-mail já está em uso." });
+    await runSql("UPDATE users SET email = ? WHERE id = ?", em, u.id);
+    await runSql("INSERT INTO audit (actor_id, action, data) VALUES (?, 'email_trocado', ?)", u.id, JSON.stringify({ de: u.email, para: em }));
+    res.json({ ok: true, email: em });
   })
 );
 

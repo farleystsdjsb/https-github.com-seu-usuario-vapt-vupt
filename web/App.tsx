@@ -41,6 +41,11 @@ export function LoginScreen({ onLogged }: { onLogged: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
+  // Recuperação de senha (só o painel ADM mostra): código por e-mail simulado.
+  const [recOpen, setRecOpen] = useState(false);
+  const [recSent, setRecSent] = useState<{ email: string; code: string } | null>(null);
+  const [recCode, setRecCode] = useState("");
+  const [recPass, setRecPass] = useState("");
 
   async function login(user: string, pass: string) {
     setBusy(true);
@@ -83,6 +88,48 @@ veja a internet e tente de novo em instantes.`
     }
   }
 
+  function recClose() {
+    setRecOpen(false);
+    setRecSent(null);
+    setRecCode("");
+    setRecPass("");
+    setError(null);
+  }
+
+  async function recSendCode() {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post<{ sent: boolean; email: string; code: string }>("/api/auth/forgot", {
+        user: ident.trim() || ADMIN_EMAIL,
+      });
+      setRecSent({ email: r.email, code: r.code });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function recReset() {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post<{ ok: boolean }>("/api/auth/reset", {
+        user: ident.trim() || ADMIN_EMAIL,
+        code: recCode.trim(),
+        password: recPass,
+      });
+      // Senha já vale: deixa pronta no formulário de login.
+      setPassword(recPass);
+      recClose();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <div className="login-screen">
       <div className="col center" style={{ alignItems: "center", gap: 6 }}>
@@ -112,6 +159,68 @@ veja a internet e tente de novo em instantes.`
         </div>
       )}
 
+      {IS_ADMIN_APP && recOpen ? (
+        <form
+          className="card login-card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (recSent) recReset();
+            else recSendCode();
+          }}
+        >
+          <strong style={{ fontSize: 18 }}>Recuperar senha</strong>
+          {!recSent ? (
+            <>
+              <p className="small muted" style={{ margin: 0 }}>
+                Enviaremos um código de 6 dígitos para <strong>{ident.trim() || ADMIN_EMAIL}</strong>.
+              </p>
+              <p className="small muted" style={{ margin: 0 }}>
+                E-mail simulado (ainda sem SMTP): o código aparece aqui na tela.
+              </p>
+              <button className="btn btn-primary btn-block" disabled={busy}>
+                {busy ? "Enviando…" : "Enviar código"}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="small" style={{ margin: 0 }}>
+                Código enviado para <strong>{recSent.email}</strong> (simulado):{" "}
+                <strong style={{ fontFamily: "monospace", fontSize: 16, letterSpacing: 2 }}>{recSent.code}</strong>
+              </p>
+              <div className="input-group">
+                <label htmlFor="vv-rec-code">Código</label>
+                <input
+                  id="vv-rec-code"
+                  className="input"
+                  inputMode="numeric"
+                  placeholder="6 dígitos"
+                  value={recCode}
+                  onChange={(e) => setRecCode(e.target.value)}
+                />
+              </div>
+              <div className="input-group">
+                <label htmlFor="vv-rec-pass">Senha nova</label>
+                <input
+                  id="vv-rec-pass"
+                  className="input"
+                  type="password"
+                  placeholder="Mínimo 6 caracteres"
+                  value={recPass}
+                  onChange={(e) => setRecPass(e.target.value)}
+                  autoComplete="new-password"
+                />
+              </div>
+              <button className="btn btn-primary btn-block" disabled={busy || !recCode || !recPass}>
+                {busy ? "Trocando…" : "Trocar senha"}
+              </button>
+            </>
+          )}
+          {error && <p className="small" style={{ color: "#c0234a", fontWeight: 600 }}>{error}</p>}
+          <button type="button" className="btn btn-ghost btn-block" onClick={recClose}>
+            Voltar para o login
+          </button>
+        </form>
+      ) : (
       <form
         className="card login-card"
         onSubmit={(e) => {
@@ -218,7 +327,20 @@ veja a internet e tente de novo em instantes.`
           </div>
         )}
         {IS_ADMIN_APP && mode === "login" && (
-          <p className="small muted" style={{ margin: 0 }}>Entrada exclusiva do administrador.</p>
+          <p className="small muted" style={{ margin: 0 }}>
+            Entrada exclusiva do administrador.{" "}
+            <button
+              type="button"
+              onClick={() => { setRecOpen(true); setError(null); }}
+              style={{
+                background: "none", border: "none", padding: "4px 2px",
+                color: "var(--pink)", fontWeight: 700, fontSize: 12,
+                textDecoration: "underline", cursor: "pointer",
+              }}
+            >
+              Esqueci a senha?
+            </button>
+          </p>
         )}
         {error && <p className="small" style={{ color: "#c0234a", fontWeight: 600 }}>{error}</p>}
         <button
@@ -228,6 +350,7 @@ veja a internet e tente de novo em instantes.`
           {mode === "signup" ? "Criar conta e entrar" : "Entrar"}
         </button>
       </form>
+      )}
 
       <p className="small muted center" style={{ marginTop: 16, opacity: 0.7 }}>
         {APP_FULL_NAME}

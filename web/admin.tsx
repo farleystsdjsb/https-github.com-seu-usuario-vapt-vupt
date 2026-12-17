@@ -13,7 +13,7 @@ import { Wordmark, Avatar, IconRefresh, IconCheck, IconX } from "./ui";
 
 type Tab =
   | "visao" | "corridas" | "documentos" | "usuarios" | "tarifas"
-  | "pagamentos" | "repasses" | "chamados" | "auditoria";
+  | "pagamentos" | "repasses" | "chamados" | "auditoria" | "conta";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "visao", label: "Visão" },
@@ -25,6 +25,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "repasses", label: "Repasses" },
   { id: "chamados", label: "Chamados" },
   { id: "auditoria", label: "Auditoria" },
+  { id: "conta", label: "Conta" },
 ];
 
 const DOC_LABEL: Record<DocumentKind, string> = {
@@ -87,6 +88,7 @@ export function AdminApp({ me, refresh }: { me: MeResponse; refresh: () => void 
         {tab === "repasses" && <PayoutsTab />}
         {tab === "chamados" && <TicketsTab />}
         {tab === "auditoria" && <AuditTab />}
+        {tab === "conta" && <AccountTab me={me} refresh={refresh} />}
       </div>
       <div className="foot-note">
         Administrador: {me.user.name} · Demonstração — nenhum dinheiro real é movimentado.
@@ -654,5 +656,148 @@ function AuditTab() {
         )
       }
     </Section>
+  );
+}
+
+// ---------------------------------------------------------------- conta
+
+/** Conta do administrador: trocar a própria senha e o e-mail de recuperação. */
+function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [conf, setConf] = useState("");
+  const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busyPass, setBusyPass] = useState(false);
+
+  const [email, setEmail] = useState(me.user.email ?? "");
+  const [emailMsg, setEmailMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busyEmail, setBusyEmail] = useState(false);
+
+  async function savePass(e: React.FormEvent) {
+    e.preventDefault();
+    if (next !== conf) {
+      setPassMsg({ ok: false, text: "As senhas novas não coincidem." });
+      return;
+    }
+    setBusyPass(true);
+    setPassMsg(null);
+    try {
+      await api.post("/api/me/password", { current: cur, next });
+      setPassMsg({ ok: true, text: "Senha trocada com sucesso." });
+      setCur("");
+      setNext("");
+      setConf("");
+    } catch (err) {
+      setPassMsg({ ok: false, text: (err as Error).message });
+    } finally {
+      setBusyPass(false);
+    }
+  }
+
+  async function saveEmail(e: React.FormEvent) {
+    e.preventDefault();
+    setBusyEmail(true);
+    setEmailMsg(null);
+    try {
+      const r = await api.post<{ email: string }>("/api/me/email", { email });
+      setEmailMsg({ ok: true, text: `E-mail alterado para ${r.email}.` });
+      refresh();
+    } catch (err) {
+      setEmailMsg({ ok: false, text: (err as Error).message });
+    } finally {
+      setBusyEmail(false);
+    }
+  }
+
+  return (
+    <>
+      <div className="card" style={{ marginBottom: 8 }}>
+        <div className="muted-note" style={{ margin: 0 }}>
+          {me.user.name} · usuário <strong>{me.user.username ?? "—"}</strong> · e-mail atual{" "}
+          <strong>{me.user.email ?? "—"}</strong>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginBottom: 8 }}>
+        <form onSubmit={savePass}>
+          <strong>Trocar senha</strong>
+          <div className="input-group" style={{ marginTop: 8 }}>
+            <label htmlFor="ad-cur">Senha atual</label>
+            <input
+              id="ad-cur"
+              className="input"
+              type="password"
+              value={cur}
+              onChange={(e) => setCur(e.target.value)}
+              autoComplete="current-password"
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor="ad-next">Senha nova</label>
+            <input
+              id="ad-next"
+              className="input"
+              type="password"
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+              autoComplete="new-password"
+            />
+          </div>
+          <div className="input-group">
+            <label htmlFor="ad-conf">Confirmar senha nova</label>
+            <input
+              id="ad-conf"
+              className="input"
+              type="password"
+              value={conf}
+              onChange={(e) => setConf(e.target.value)}
+              autoComplete="new-password"
+            />
+          </div>
+          {passMsg && (
+            <div className="muted-note" style={{ color: passMsg.ok ? "#0a7d43" : "#c0234a", fontWeight: 600 }}>
+              {passMsg.text}
+            </div>
+          )}
+          <button className="btn btn-primary" disabled={busyPass || !cur || !next || !conf}>
+            {busyPass ? "Salvando…" : "Salvar senha"}
+          </button>
+        </form>
+        <div className="muted-note" style={{ marginTop: 8 }}>
+          Esqueceu a senha? Na tela de login use “Esqueci a senha?” — o código de
+          recuperação sai para o e-mail abaixo (simulado, ainda sem SMTP).
+        </div>
+      </div>
+
+      <div className="card">
+        <form onSubmit={saveEmail}>
+          <strong>Trocar e-mail</strong>
+          <div className="muted-note" style={{ marginTop: 4 }}>
+            A recuperação de senha envia o código para este e-mail.
+          </div>
+          <div className="input-group" style={{ marginTop: 8 }}>
+            <label htmlFor="ad-email">E-mail</label>
+            <input
+              id="ad-email"
+              className="input"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          {emailMsg && (
+            <div className="muted-note" style={{ color: emailMsg.ok ? "#0a7d43" : "#c0234a", fontWeight: 600 }}>
+              {emailMsg.text}
+            </div>
+          )}
+          <button
+            className="btn btn-primary"
+            disabled={busyEmail || !email.trim() || email.trim() === (me.user.email ?? "")}
+          >
+            {busyEmail ? "Salvando…" : "Salvar e-mail"}
+          </button>
+        </form>
+      </div>
+    </>
   );
 }
