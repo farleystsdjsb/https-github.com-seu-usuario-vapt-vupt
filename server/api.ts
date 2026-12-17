@@ -8,6 +8,7 @@ import { PLACES, round2 } from "./geo.js";
 import { subscribe } from "./realtime.js";
 import { advanceAll, driverPosition } from "./sim.js";
 import * as D from "./domain.js";
+import { sendRecovery } from "./notify.js";
 import type { Ride, User, Vehicle, DriverDocument } from "../shared/types.js";
 
 export const DEMO_CODE = "123456";
@@ -155,8 +156,9 @@ app.post(
 );
 
 // ------------------------------------------------- recuperação de senha
-// Sem SMTP ainda: o código é gerado aqui e o app mostra na tela com a
-// indicação de "e-mail simulado". Validade: 15 minutos.
+// Código de 6 dígitos, validade de 15 minutos, enviado de verdade:
+// e-mail pelo Resend e WhatsApp pelo CallMeBot (server/notify.ts).
+// A tela também mostra o código como reserva, sem depender de canal algum.
 const RESET_TTL_MS = 15 * 60 * 1000;
 
 app.post(
@@ -177,7 +179,11 @@ app.post(
       code,
       user.id
     );
-    res.json({ sent: true, email: user.email ?? user.username, username: user.username, code });
+    const channels = await sendRecovery(
+      { name: user.name, email: user.email ?? null, phone: user.phone ?? null },
+      code
+    );
+    res.json({ sent: true, email: user.email ?? user.username, phone: user.phone ?? null, username: user.username, code, channels });
   })
 );
 

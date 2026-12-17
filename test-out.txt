@@ -1,23 +1,28 @@
-✔ painel ADM só reconhece o e-mail do administrador (101.1333ms)
-✔ cada app só aceita contas do seu papel (48.1232ms)
-✔ sessão antiga de papel errado é recusada no /api/me (42.3518ms)
-✔ tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos (89.4238ms)
-✔ tarifa: piso mínimo se aplica em corridas curtas (40.0996ms)
-✔ cotação salva valor e comissão no servidor (43.5389ms)
-✔ corrida de ponta a ponta: pedido → aceite → código → viagem → recibo → extrato → painel (158.3936ms)
-✔ aceites concorrentes: apenas um vence (101.0694ms)
-✔ ausência de motorista: busca expira e nova tentativa amplia o raio (64.3344ms)
-✔ cancelamento com taxa antes e depois do aceite (72.5771ms)
-✔ código incorreto esgota tentativas; reenvio restaura (93.4953ms)
-✔ reconexão: estado da corrida é restaurado em nova sessão (62.7543ms)
-✔ dinheiro: registro separado e repasse do motorista (76.994ms)
-✔ compartilhamento: link temporário revogável e encerrado ao cancelar (67.057ms)
-✔ cadastro cria passageiro, motorista com docs aprovados na demo e admin (115.1555ms)
-ℹ tests 15
+✔ recuperação de senha: código, código errado e senha nova (108.8958ms)
+✔ trocar senha logado: senha atual obrigatória (53.9879ms)
+✔ trocar e-mail: validação, unicidade e recuperação no novo e-mail (50.8673ms)
+✔ painel ADM só reconhece o e-mail do administrador (118.3663ms)
+✔ cada app só aceita contas do seu papel (58.568ms)
+✔ sessão antiga de papel errado é recusada no /api/me (46.9576ms)
+✔ tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos (86.1139ms)
+✔ tarifa: piso mínimo se aplica em corridas curtas (44.1004ms)
+✔ cotação salva valor e comissão no servidor (46.2653ms)
+✔ recuperação com chaves: envia e-mail (Resend) e WhatsApp (CallMeBot) (122.3123ms)
+✔ recuperação sem chaves: código continua voltando, canais 'no-key' (67.7331ms)
+✔ corrida de ponta a ponta: pedido → aceite → código → viagem → recibo → extrato → painel (198.3148ms)
+✔ aceites concorrentes: apenas um vence (92.01ms)
+✔ ausência de motorista: busca expira e nova tentativa amplia o raio (56.1223ms)
+✔ cancelamento com taxa antes e depois do aceite (69.9607ms)
+✔ código incorreto esgota tentativas; reenvio restaura (71.6389ms)
+✔ reconexão: estado da corrida é restaurado em nova sessão (58.7028ms)
+✔ dinheiro: registro separado e repasse do motorista (94.3922ms)
+✔ compartilhamento: link temporário revogável e encerrado ao cancelar (63.5124ms)
+✔ cadastro cria passageiro, motorista com docs aprovados na demo e admin (128.4201ms)
+ℹ tests 20
 ℹ suites 0
-ℹ pass 15
+ℹ pass 20
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 2313.8534
+ℹ duration_ms 3676.3531

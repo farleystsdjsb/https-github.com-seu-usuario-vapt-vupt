@@ -50,8 +50,14 @@ Variáveis de ambiente:
 | `SUPABASE_SERVICE_KEY` | chave `service_role` | acesso ao bucket privado `documentos` |
 | `SUPABASE_BUCKET` | `documentos` (padrão) | nome do bucket |
 | `VV_DB` | `postgres` \| `sqlite` | força o modo (opcional) |
+| `RESEND_API_KEY` | chave do [Resend](https://resend.com) | código de recuperação por e-mail de verdade |
+| `RESEND_FROM` | remetente, ex. `Vapt-Vupt <contato@seudominio.com>` | opcional; padrão `onboarding@resend.dev` |
+| `SMS_API_KEY` | chave do [CallMeBot](https://callmebot.com) | código de recuperação por WhatsApp |
+| `SMS_PHONE` | número WhatsApp, ex. `5511944440004` | opcional; senão usa o telefone cadastrado do usuário |
 
 No Render, adicione `DATABASE_URL`, `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` no serviço (o `render.yaml` já reserva os campos). Sem elas, tudo continua funcionando em SQLite local.
+
+Recuperação de senha: com `RESEND_API_KEY` o código sai por e-mail (Resend) e com `SMS_API_KEY` sai por WhatsApp (CallMeBot — cadastre o bot `+34 644 64 42 86` e mande “I allow callmebot to send me messages”). Sem as chaves, a tela continua mostrando o código como reserva.
 
 No navegador, `GET /api/config` informa o modo ativo: `{ "db": "postgres|sqlite", "storage": "supabase|local" }`.
 

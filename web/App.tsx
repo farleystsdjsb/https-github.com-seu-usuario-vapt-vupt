@@ -41,9 +41,14 @@ export function LoginScreen({ onLogged }: { onLogged: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  // Recuperação de senha (só o painel ADM mostra): código por e-mail simulado.
+  // Recuperação de senha (só o painel ADM mostra): código por e-mail + WhatsApp.
   const [recOpen, setRecOpen] = useState(false);
-  const [recSent, setRecSent] = useState<{ email: string; code: string } | null>(null);
+  const [recSent, setRecSent] = useState<{
+    email: string;
+    phone: string | null;
+    code: string;
+    channels: { email: string; whatsapp: string };
+  } | null>(null);
   const [recCode, setRecCode] = useState("");
   const [recPass, setRecPass] = useState("");
 
@@ -100,10 +105,15 @@ veja a internet e tente de novo em instantes.`
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post<{ sent: boolean; email: string; code: string }>("/api/auth/forgot", {
+      const r = await api.post<{
+        email: string;
+        phone: string | null;
+        code: string;
+        channels: { email: string; whatsapp: string };
+      }>("/api/auth/forgot", {
         user: ident.trim() || ADMIN_EMAIL,
       });
-      setRecSent({ email: r.email, code: r.code });
+      setRecSent({ email: r.email, phone: r.phone, code: r.code, channels: r.channels });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -172,10 +182,7 @@ veja a internet e tente de novo em instantes.`
           {!recSent ? (
             <>
               <p className="small muted" style={{ margin: 0 }}>
-                Enviaremos um código de 6 dígitos para <strong>{ident.trim() || ADMIN_EMAIL}</strong>.
-              </p>
-              <p className="small muted" style={{ margin: 0 }}>
-                E-mail simulado (ainda sem SMTP): o código aparece aqui na tela.
+                Enviaremos um código de 6 dígitos para <strong>{ident.trim() || ADMIN_EMAIL}</strong> — por e-mail e WhatsApp.
               </p>
               <button className="btn btn-primary btn-block" disabled={busy}>
                 {busy ? "Enviando…" : "Enviar código"}
@@ -183,8 +190,22 @@ veja a internet e tente de novo em instantes.`
             </>
           ) : (
             <>
-              <p className="small" style={{ margin: 0 }}>
-                Código enviado para <strong>{recSent.email}</strong> (simulado):{" "}
+              {(() => {
+                const canais: string[] = [];
+                if (recSent.channels.email === "sent") canais.push(`✉️ e-mail ${recSent.email}`);
+                if (recSent.channels.whatsapp === "sent") canais.push(`📱 WhatsApp ${recSent.phone ?? ""}`);
+                return canais.length > 0 ? (
+                  <p className="small" style={{ margin: 0 }}>
+                    Código enviado: <strong>{canais.join(" e ")}</strong>.
+                  </p>
+                ) : (
+                  <p className="small" style={{ margin: 0 }}>
+                    Não deu para enviar pelos canais agora — use o código abaixo.
+                  </p>
+                );
+              })()}
+              <p className="small muted" style={{ margin: 0 }}>
+                Ou copie o código aqui:{" "}
                 <strong style={{ fontFamily: "monospace", fontSize: 16, letterSpacing: 2 }}>{recSent.code}</strong>
               </p>
               <div className="input-group">

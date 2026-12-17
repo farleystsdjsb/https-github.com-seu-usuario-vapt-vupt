@@ -765,7 +765,7 @@ function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
         </form>
         <div className="muted-note" style={{ marginTop: 8 }}>
           Esqueceu a senha? Na tela de login use “Esqueci a senha?” — o código de
-          recuperação sai para o e-mail abaixo (simulado, ainda sem SMTP).
+          recuperação chega no seu e-mail e no seu WhatsApp.
         </div>
       </div>
 
@@ -773,7 +773,7 @@ function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
         <form onSubmit={saveEmail}>
           <strong>Trocar e-mail</strong>
           <div className="muted-note" style={{ marginTop: 4 }}>
-            A recuperação de senha envia o código para este e-mail.
+            A recuperação de senha envia o código para este e-mail e para o WhatsApp cadastrado.
           </div>
           <div className="input-group" style={{ marginTop: 8 }}>
             <label htmlFor="ad-email">E-mail</label>

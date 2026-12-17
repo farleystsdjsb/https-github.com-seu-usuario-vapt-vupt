@@ -21,3 +21,14 @@ services:
         sync: false
       - key: SUPABASE_BUCKET
         value: "documentos"
+      # Recuperação de senha — e-mail real (Resend): https://resend.com
+      # Sem a chave, a tela mostra o código como reserva.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false
+      # Recuperação de senha — WhatsApp (CallMeBot): https://callmebot.com
+      - key: SMS_API_KEY
+        sync: false
+      - key: SMS_PHONE
+        sync: false

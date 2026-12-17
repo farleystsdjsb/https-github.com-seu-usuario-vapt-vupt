@@ -1,4 +1,4 @@
-// Conta do administrador: recuperação de senha por código (e-mail simulado),
+// Conta do administrador: recuperação de senha por código (e-mail + WhatsApp reais; sem chaves o código volta na resposta),
 // troca de senha logado e troca de e-mail (a recuperação passa a usar o novo).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -35,7 +35,7 @@ test("recuperação de senha: código, código errado e senha nova", async (t) =
   const h = await boot();
   t.after(h.close);
 
-  // pede o código — sai para o e-mail da conta (aqui simulado: volta na resposta)
+  // pede o código — sai para o e-mail da conta (sem chaves no teste, volta na resposta)
   const f = await j(h.base, "/api/auth/forgot", { user: "farley" });
   assert.equal(f.status, 200);
   const code = String(f.data.code);
