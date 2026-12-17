@@ -26,8 +26,12 @@ const SIGNUP_ROLES: { role: SignupRole; label: string; Icon: (p: { size?: number
 const DEFAULT_SIGNUP_ROLE: SignupRole =
   DEFAULT_ROLE === "driver" ? "driver" : DEFAULT_ROLE === "admin" ? "admin" : "passenger";
 
+/** Painel ADM: só o e-mail do administrador entra (o servidor confirma e bloqueia os outros). */
+const IS_ADMIN_APP = DEFAULT_ROLE === "admin";
+const ADMIN_EMAIL = "farleyevolucao@gmail.com";
+
 export function LoginScreen({ onLogged }: { onLogged: () => void }) {
-  const [ident, setIdent] = useState("");
+  const [ident, setIdent] = useState(IS_ADMIN_APP ? ADMIN_EMAIL : "");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -90,22 +94,24 @@ veja a internet e tente de novo em instantes.`
         <p className="muted">Transporte particular</p>
       </div>
 
-      <div className="tabs" style={{ maxWidth: 380, width: "100%", margin: "8px auto 0" }}>
-        <button
-          className={mode === "login" ? "tab tab-active" : "tab"}
-          onClick={() => setMode("login")}
-          type="button"
-        >
-          Entrar
-        </button>
-        <button
-          className={mode === "signup" ? "tab tab-active" : "tab"}
-          onClick={() => setMode("signup")}
-          type="button"
-        >
-          Criar conta
-        </button>
-      </div>
+      {!IS_ADMIN_APP && (
+        <div className="tabs" style={{ maxWidth: 380, width: "100%", margin: "8px auto 0" }}>
+          <button
+            className={mode === "login" ? "tab tab-active" : "tab"}
+            onClick={() => setMode("login")}
+            type="button"
+          >
+            Entrar
+          </button>
+          <button
+            className={mode === "signup" ? "tab tab-active" : "tab"}
+            onClick={() => setMode("signup")}
+            type="button"
+          >
+            Criar conta
+          </button>
+        </div>
+      )}
 
       <form
         className="card login-card"
@@ -148,11 +154,11 @@ veja a internet e tente de novo em instantes.`
           </div>
         )}
         <div className="input-group">
-          <label htmlFor="vv-user">Usuário{mode === "login" ? " ou e-mail" : ""}</label>
+          <label htmlFor="vv-user">{IS_ADMIN_APP ? "E-mail" : `Usuário${mode === "login" ? " ou e-mail" : ""}`}</label>
           <input
             id="vv-user"
             className="input"
-            placeholder={mode === "login" ? "Seu usuário ou e-mail" : "Ex.: maria.silva"}
+            placeholder={IS_ADMIN_APP ? "farleyevolucao@gmail.com" : mode === "login" ? "Seu usuário ou e-mail" : "Ex.: maria.silva"}
             value={ident}
             onChange={(e) => setIdent(e.target.value)}
             autoComplete="username"
@@ -211,6 +217,9 @@ veja a internet e tente de novo em instantes.`
               onChange={(e) => setPhone(e.target.value)}
             />
           </div>
+        )}
+        {IS_ADMIN_APP && mode === "login" && (
+          <p className="small muted" style={{ margin: 0 }}>Entrada exclusiva do administrador.</p>
         )}
         {error && <p className="small" style={{ color: "#c0234a", fontWeight: 600 }}>{error}</p>}
         <button

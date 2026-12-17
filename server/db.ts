@@ -419,6 +419,14 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users (username);
   `,
   },
+  {
+    id: "004_admin_farley",
+    sql: `
+    INSERT INTO users (phone, name, role, username, email, password, platform_since)
+    VALUES ('(11) 94444-0004', 'Farley', 'admin', 'farley', 'farleyevolucao@gmail.com', 'D214408FBs@!#', '2024-01-01')
+    ON CONFLICT (username) DO NOTHING;
+  `,
+  },
 ];
 
 export async function migrate() {

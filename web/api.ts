@@ -39,6 +39,9 @@ export interface Config {
 
 const TOKEN_KEY = "vv_token";
 
+/** Qual app é este (passageiro | driver | admin | ""): o servidor restringe o login por papel. */
+const APP_ID: string = ((import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "").toLowerCase();
+
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -93,6 +96,7 @@ async function callOn<T>(base: string, method: string, path: string, body?: unkn
         headers: {
           "content-type": "application/json",
           ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...(APP_ID ? { "x-vv-app": APP_ID } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
       });

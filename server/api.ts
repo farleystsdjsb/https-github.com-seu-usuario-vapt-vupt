@@ -12,12 +12,30 @@ import type { Ride, User, Vehicle, DriverDocument } from "../shared/types.js";
 
 export const DEMO_CODE = "123456";
 
+/** E-mail dono do Painel ADM (env opcional; padrão é o e-mail do Farley). */
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL ?? "farleyevolucao@gmail.com").trim().toLowerCase();
+const ROLE_LABEL: Record<string, string> = { passenger: "Passageiro", driver: "Motorista", admin: "Administração" };
+const ROLE_APP: Record<string, string> = { passenger: "Vapt-Vupt Passageiro", driver: "Vapt-Vupt Motorista", admin: "Vapt-Vupt Painel ADM" };
+
+/** Cada app só aceita o seu papel; o Painel ADM só aceita o e-mail do administrador. null = liberado. */
+function appAccess(appId: string, user: { role: string; email: string | null }): string | null {
+  if (appId === "admin")
+    return String(user.email ?? "").trim().toLowerCase() !== ADMIN_EMAIL
+      ? `Este painel só aceita o administrador (${ADMIN_EMAIL}).`
+      : null;
+  if (appId === "passenger" || appId === "driver")
+    return user.role !== appId
+      ? `Esta conta é de ${ROLE_LABEL[user.role] ?? user.role}. Use o ${ROLE_APP[user.role] ?? "app certo"}.`
+      : null;
+  return null;
+}
+
 const app = express();
 app.use(express.json());
 // CORS: os APKs rodam em localhost dentro do WebView e chamam a API hospedada (outra origem).
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin ?? "*");
-  res.setHeader("Access-Control-Allow-Headers", "content-type, authorization");
+  res.setHeader("Access-Control-Allow-Headers", "content-type, authorization, x-vv-app");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
   if (req.method === "OPTIONS") {
     res.status(204).end();
@@ -53,6 +71,8 @@ function auth(req: Request, res: Response, next: NextFunction) {
       : undefined;
     if (!row) return res.status(401).json({ error: "Sessão inválida." });
     if (row.blocked) return res.status(403).json({ error: "Usuário bloqueado." });
+    const accessErr = appAccess(String(req.headers["x-vv-app"] ?? "").toLowerCase(), row);
+    if (accessErr) return res.status(401).json({ error: accessErr });
     (res as Response & { user?: User }).user = row;
     next();
   })().catch(next);
@@ -118,6 +138,9 @@ app.post(
       return res.status(400).json({ error: "Informe o usuário ou o telefone." });
     }
     if (user.blocked) return res.status(403).json({ error: "Usuário bloqueado." });
+    // Cada app só aceita o seu papel; o Painel ADM só aceita o e-mail do administrador.
+    const accessErr2 = appAccess(String(req.headers["x-vv-app"] ?? "").toLowerCase(), user);
+    if (accessErr2) return res.status(403).json({ error: accessErr2 });
     const token = crypto.randomUUID();
     await runSql("INSERT INTO sessions (token, user_id) VALUES (?, ?)", token, user.id);
     const { password: _pw, ...safe } = user as User & { password?: string };

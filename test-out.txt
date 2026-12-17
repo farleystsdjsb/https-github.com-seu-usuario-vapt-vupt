@@ -1,0 +1,23 @@
+✔ painel ADM só reconhece o e-mail do administrador (96.759ms)
+✔ cada app só aceita contas do seu papel (48.6005ms)
+✔ sessão antiga de papel errado é recusada no /api/me (40.775ms)
+✔ tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos (85.2381ms)
+✔ tarifa: piso mínimo se aplica em corridas curtas (41.1571ms)
+✔ cotação salva valor e comissão no servidor (37.5869ms)
+✔ corrida de ponta a ponta: pedido → aceite → código → viagem → recibo → extrato → painel (140.3011ms)
+✔ aceites concorrentes: apenas um vence (72.4745ms)
+✔ ausência de motorista: busca expira e nova tentativa amplia o raio (49.4004ms)
+✔ cancelamento com taxa antes e depois do aceite (59.5679ms)
+✔ código incorreto esgota tentativas; reenvio restaura (67.2761ms)
+✔ reconexão: estado da corrida é restaurado em nova sessão (45.2649ms)
+✔ dinheiro: registro separado e repasse do motorista (61.1889ms)
+✔ compartilhamento: link temporário revogável e encerrado ao cancelar (50.8762ms)
+✔ cadastro cria passageiro, motorista com docs aprovados na demo e admin (110.5847ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2116.9647

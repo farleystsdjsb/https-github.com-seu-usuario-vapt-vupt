@@ -1,6 +1,6 @@
 // Sessão, tema e atualização em tempo real.
 import { useCallback, useEffect, useState } from "react";
-import { api, getToken, openEvents, type MeResponse } from "./api";
+import { api, getToken, setToken, openEvents, type MeResponse } from "./api";
 
 // Barramento de eventos de corrida: qualquer useActiveRide montado recarrega
 // quando chega evento SSE (posição do motorista, mudança de status, mensagem…).
@@ -21,6 +21,7 @@ export function useSession() {
       setMe(m);
     } catch {
       setMe(null);
+      if (getToken()) setToken(null); // sessão recusada pelo app (papel errado) — volta pro login
     } finally {
       setLoading(false);
     }

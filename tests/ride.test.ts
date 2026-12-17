@@ -315,8 +315,9 @@ test("dinheiro: registro separado e repasse do motorista", async () => {
   const earn = await bruno.call<{ cash_received: number; net: number }>("GET", "/api/driver/earnings?period=day");
   assert.equal(earn.data.cash_received, earn.data.net);
 
+  const meB = await bruno.call<{ user: { id: number } }>("GET", "/api/me");
   const payout = await carla.call<{ payout: { amount: number } }>("POST", "/api/admin/payouts", {
-    driverId: 2,
+    driverId: meB.data.user.id, // id real do motorista (o seed pode ter ids deslocados)
   });
   assert.ok(payout.data.payout.amount > 0);
 });
