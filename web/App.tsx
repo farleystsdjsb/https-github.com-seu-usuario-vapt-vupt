@@ -196,25 +196,25 @@ veja a internet e tente de novo em instantes.`
                 if (recSent.channels.whatsapp === "sent") canais.push(`📱 WhatsApp ${recSent.phone ?? ""}`);
                 return canais.length > 0 ? (
                   <p className="small" style={{ margin: 0 }}>
-                    Código enviado: <strong>{canais.join(" e ")}</strong>.
+                    Código enviado para <strong>{canais.join(" e ")}</strong>.
+                    <br />
+                    Abra o e-mail (ou o WhatsApp), copie o código de 6 dígitos e digite abaixo.
                   </p>
                 ) : (
-                  <p className="small" style={{ margin: 0 }}>
-                    Não deu para enviar pelos canais agora — use o código abaixo.
+                  <p className="small muted" style={{ margin: 0 }}>
+                    Os canais ainda não estão ligados no servidor (faltam as chaves).
+                    Por enquanto o código fica aqui:{" "}
+                    <strong style={{ fontFamily: "monospace", fontSize: 16, letterSpacing: 2 }}>{recSent.code}</strong>
                   </p>
                 );
               })()}
-              <p className="small muted" style={{ margin: 0 }}>
-                Ou copie o código aqui:{" "}
-                <strong style={{ fontFamily: "monospace", fontSize: 16, letterSpacing: 2 }}>{recSent.code}</strong>
-              </p>
               <div className="input-group">
-                <label htmlFor="vv-rec-code">Código</label>
+                <label htmlFor="vv-rec-code">Código recebido</label>
                 <input
                   id="vv-rec-code"
                   className="input"
                   inputMode="numeric"
-                  placeholder="6 dígitos"
+                  placeholder="6 dígitos do e-mail/WhatsApp"
                   value={recCode}
                   onChange={(e) => setRecCode(e.target.value)}
                 />
@@ -233,6 +233,9 @@ veja a internet e tente de novo em instantes.`
               </div>
               <button className="btn btn-primary btn-block" disabled={busy || !recCode || !recPass}>
                 {busy ? "Trocando…" : "Trocar senha"}
+              </button>
+              <button type="button" className="btn btn-ghost btn-block" onClick={recSendCode} disabled={busy}>
+                {busy ? "Enviando…" : "Reenviar código"}
               </button>
             </>
           )}
