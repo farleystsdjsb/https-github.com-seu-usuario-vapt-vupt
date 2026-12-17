@@ -113,3 +113,27 @@ test("trocar e-mail: validação, unicidade e recuperação no novo e-mail", asy
   const adm = await j(h.base, "/api/auth/login", { user: "farley", password: FARLEY_PASS }, undefined, "admin");
   assert.equal(adm.status, 200);
 });
+
+test("trocar telefone: validação, unicidade e recuperação no novo telefone", async (t) => {
+  const h = await boot();
+  t.after(h.close);
+  const tok = await farleyToken(h.base);
+
+  // poucos dígitos
+  assert.equal((await j(h.base, "/api/me/phone", { phone: "123" }, tok)).status, 422);
+  // já em uso (telefone da ana)
+  assert.equal((await j(h.base, "/api/me/phone", { phone: "(11) 91111-0001" }, tok)).status, 409);
+
+  // ok
+  const ok = await j(h.base, "/api/me/phone", { phone: "(21) 98888-7777" }, tok);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.data.phone, "(21) 98888-7777");
+
+  // /api/me reflete o novo telefone
+  const meR = await j(h.base, "/api/me", undefined, tok);
+  assert.equal((meR.data.user as { phone: string }).phone, "(21) 98888-7777");
+
+  // recuperação informa o novo telefone (canal do WhatsApp)
+  const f = await j(h.base, "/api/auth/forgot", { user: "farley" });
+  assert.equal(f.data.phone, "(21) 98888-7777");
+});

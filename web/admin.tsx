@@ -661,7 +661,7 @@ function AuditTab() {
 
 // ---------------------------------------------------------------- conta
 
-/** Conta do administrador: trocar a própria senha e o e-mail de recuperação. */
+/** Conta do administrador: trocar a própria senha, o e-mail e o telefone de recuperação. */
 function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
@@ -672,6 +672,10 @@ function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
   const [email, setEmail] = useState(me.user.email ?? "");
   const [emailMsg, setEmailMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busyEmail, setBusyEmail] = useState(false);
+
+  const [phone, setPhone] = useState(me.user.phone ?? "");
+  const [phoneMsg, setPhoneMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busyPhone, setBusyPhone] = useState(false);
 
   async function savePass(e: React.FormEvent) {
     e.preventDefault();
@@ -706,6 +710,21 @@ function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
       setEmailMsg({ ok: false, text: (err as Error).message });
     } finally {
       setBusyEmail(false);
+    }
+  }
+
+  async function savePhone(e: React.FormEvent) {
+    e.preventDefault();
+    setBusyPhone(true);
+    setPhoneMsg(null);
+    try {
+      const r = await api.post<{ phone: string }>("/api/me/phone", { phone });
+      setPhoneMsg({ ok: true, text: `Telefone alterado para ${r.phone}.` });
+      refresh();
+    } catch (err) {
+      setPhoneMsg({ ok: false, text: (err as Error).message });
+    } finally {
+      setBusyPhone(false);
     }
   }
 
@@ -795,6 +814,37 @@ function AccountTab({ me, refresh }: { me: MeResponse; refresh: () => void }) {
             disabled={busyEmail || !email.trim() || email.trim() === (me.user.email ?? "")}
           >
             {busyEmail ? "Salvando…" : "Salvar e-mail"}
+          </button>
+        </form>
+      </div>
+
+      <div className="card" style={{ marginTop: 8 }}>
+        <form onSubmit={savePhone}>
+          <strong>Trocar telefone</strong>
+          <div className="muted-note" style={{ marginTop: 4 }}>
+            É este telefone que fica armazenado e recebe o código de recuperação pelo WhatsApp.
+          </div>
+          <div className="input-group" style={{ marginTop: 8 }}>
+            <label htmlFor="ad-phone">Telefone (com DDD)</label>
+            <input
+              id="ad-phone"
+              className="input"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="(11) 94444-0004"
+            />
+          </div>
+          {phoneMsg && (
+            <div className="muted-note" style={{ color: phoneMsg.ok ? "#0a7d43" : "#c0234a", fontWeight: 600 }}>
+              {phoneMsg.text}
+            </div>
+          )}
+          <button
+            className="btn btn-primary"
+            disabled={busyPhone || !phone.trim() || phone.trim() === (me.user.phone ?? "")}
+          >
+            {busyPhone ? "Salvando…" : "Salvar telefone"}
           </button>
         </form>
       </div>

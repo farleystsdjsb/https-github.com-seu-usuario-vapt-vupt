@@ -318,6 +318,25 @@ app.post(
   })
 );
 
+// Trocar o próprio telefone — é o número que recebe o código pelo WhatsApp.
+app.post(
+  "/api/me/phone",
+  auth,
+  h(async (req, res) => {
+    const { phone } = req.body as { phone?: string };
+    const ph = String(phone ?? "").trim();
+    const digits = ph.replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 13)
+      return res.status(422).json({ error: "Telefone inválido. Use DDD + número, ex: (11) 94444-0004." });
+    const u = me(res);
+    const dup = await getOne<{ id: number }>("SELECT id FROM users WHERE phone = ? AND id != ?", ph, u.id);
+    if (dup) return res.status(409).json({ error: "Esse telefone já está em uso." });
+    await runSql("UPDATE users SET phone = ? WHERE id = ?", ph, u.id);
+    await runSql("INSERT INTO audit (actor_id, action, data) VALUES (?, 'telefone_trocado', ?)", u.id, JSON.stringify({ de: u.phone, para: ph }));
+    res.json({ ok: true, phone: ph });
+  })
+);
+
 app.get("/api/places", h(async (_req, res) => res.json(PLACES)));
 
 // categorias e tarifas públicas (para o passageiro escolher antes de confirmar)
