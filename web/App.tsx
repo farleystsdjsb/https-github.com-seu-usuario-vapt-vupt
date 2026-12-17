@@ -1,20 +1,19 @@
 // Casca do app: login, banner de demonstração, tema, troca de perfil e rotas por função.
 import { useEffect, useState, type ReactElement } from "react";
-import { api, apiBase, getToken, setToken, type Config } from "./api";
+import { api, apiBase, getToken, setToken, APP_ID, type Config } from "./api";
 import { useSession, useTheme } from "./useSession";
 import { Logo, Wordmark, IconMoon, IconSun, IconRefresh, IconX, IconUser, IconCar, IconShield } from "./ui";
 import { PassengerApp } from "./passenger";
 import { DriverApp } from "./driver";
 import { AdminApp } from "./admin";
 
-/** APKs por perfil: define o nome do app e a função já marcada no cadastro. */
-const DEFAULT_ROLE = (import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "";
+/** APKs por perfil: define o nome do app e a função já marcada no cadastro. No site, ?app=... escolhe. */
+const DEFAULT_ROLE = APP_ID;
 /** Nome real de cada aplicativo (mostrado em discreto na tela de login). */
-const IS_ELECTRON = typeof navigator !== "undefined" && /electron/i.test(navigator.userAgent);
 const APP_FULL_NAME =
   DEFAULT_ROLE === "passenger" ? "Vapt-Vupt Passageiro"
   : DEFAULT_ROLE === "driver" ? "Vapt-Vupt Motorista"
-  : DEFAULT_ROLE === "admin" ? (IS_ELECTRON ? "Vapt-Vupt Painel ADM" : "Vapt-Vupt Admin")
+  : DEFAULT_ROLE === "admin" ? "Vapt-Vupt Painel ADM"
   : "Vapt-Vupt";
 
 type SignupRole = "passenger" | "driver" | "admin";

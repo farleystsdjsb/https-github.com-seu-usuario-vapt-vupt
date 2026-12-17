@@ -38,9 +38,27 @@ export interface Config {
 }
 
 const TOKEN_KEY = "vv_token";
+const APP_KEY = "vv_app";
 
-/** Qual app é este (passageiro | driver | admin | ""): o servidor restringe o login por papel. */
-const APP_ID: string = ((import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "").toLowerCase();
+/** Qual app é este (passenger | driver | admin | ""): o servidor restringe o login por papel.
+ *  No instalador vem do build (VITE_DEFAULT_ROLE); no site, o link `?app=admin|passageiro|motorista`
+ *  escolhe e fica memorizado neste navegador. */
+function initialAppId(): string {
+  const fromBuild = ((import.meta.env.VITE_DEFAULT_ROLE as string | undefined) ?? "").toLowerCase();
+  if (fromBuild) return fromBuild;
+  const q = (new URLSearchParams(window.location.search).get("app") ?? "").trim().toLowerCase();
+  if (q === "admin" || q === "painel") return "admin";
+  if (q === "passageiro" || q === "passenger") return "passenger";
+  if (q === "motorista" || q === "driver") return "driver";
+  if (q === "app" || q === "completo") {
+    localStorage.setItem(APP_KEY, "");
+    return "";
+  }
+  const saved = (localStorage.getItem(APP_KEY) ?? "").toLowerCase();
+  return saved === "passenger" || saved === "driver" || saved === "admin" ? saved : "";
+}
+export const APP_ID: string = initialAppId();
+if (APP_ID) localStorage.setItem(APP_KEY, APP_ID);
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
