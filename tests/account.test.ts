@@ -137,3 +137,38 @@ test("trocar telefone: validação, unicidade e recuperação no novo telefone",
   const f = await j(h.base, "/api/auth/forgot", { user: "farley" });
   assert.equal(f.data.phone, "(21) 98888-7777");
 });
+
+test("reset de demonstração devolve o mundo limpo, sem usuários fictícios", async (t) => {
+  const h = await boot();
+  t.after(h.close);
+  const tok = await farleyToken(h.base);
+
+  // mundo antes do reset: fictícios presentes
+  const usersBefore = (await j(h.base, "/api/admin/users", undefined, tok)).data as unknown as { username: string | null }[];
+  assert.ok(usersBefore.some((u) => u.username === "ana"));
+
+  const reset = await j(h.base, "/api/demo/reset", {});
+  assert.equal(reset.status, 200);
+  assert.equal(reset.data.ok, true);
+
+  // o reset limpa sessões: loga de novo
+  const tok2 = await farleyToken(h.base);
+
+  // fictícios foram embora
+  assert.equal((await j(h.base, "/api/auth/login", { user: "ana", password: "123456" })).status, 401);
+  assert.equal((await j(h.base, "/api/auth/login", { user: "bruno", password: "123456" })).status, 401);
+
+  // a conta nova continua valendo; só o farley e o que ele criar ficam
+  const cria = await j(h.base, "/api/auth/signup", { user: "novopass", password: "senha123", name: "Novo Passageiro", phone: "(11) 98888-7777", role: "passenger" });
+  assert.equal(cria.status, 200);
+  assert.ok(cria.data.token);
+
+  const usersAfter = (await j(h.base, "/api/admin/users", undefined, tok2)).data as unknown as { username: string | null }[];
+  const nomes = usersAfter.map((u) => u.username);
+  for (const x of ["ana", "bruno", "diego", "carla"]) assert.ok(!nomes.includes(x), `${x} deveria ter saído`);
+  assert.deepEqual(nomes, ["farley", "novopass"]);
+
+  // histórico vazio: nada de corrida de exemplo
+  const hist = await j(h.base, "/api/rides/history", undefined, cria.data.token as string);
+  assert.deepEqual(hist.data, []);
+});

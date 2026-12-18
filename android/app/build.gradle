@@ -11,7 +11,7 @@ android {
     namespace = "br.com.vaptvupt.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "br.com.vaptvupt.app"
+        applicationId "br.com.vaptvupt.passenger"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 1
         versionName "1.0"

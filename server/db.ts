@@ -435,6 +435,60 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     ALTER TABLE users ADD COLUMN reset_code_at TEXT;
   `,
   },
+  {
+    // Limpa os usuários fictícios do servidor ao vivo: Ana, Bruno, Diego e Carla
+    // (e tudo que elas movimentam) saem de cena — o app passa a começar do zero,
+    // com as contas que cada pessoa criar. Nos testes esta migração roda ANTES do
+    // seed (não há ninguém ainda), então não muda nada lá.
+    id: "006_limpa_ficticios",
+    sql: `
+    DELETE FROM ratings
+     WHERE from_user IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+        OR to_user   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM messages
+     WHERE sender_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM trip_events
+     WHERE actor_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+        OR ride_id IN (SELECT id FROM rides
+                        WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+                           OR driver_id   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla')));
+    DELETE FROM payments
+     WHERE ride_id IN (SELECT id FROM rides
+                        WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+                           OR driver_id   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla')));
+    DELETE FROM shares
+     WHERE ride_id IN (SELECT id FROM rides
+                        WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+                           OR driver_id   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla')));
+    DELETE FROM tickets
+     WHERE user_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+        OR ride_id IN (SELECT id FROM rides
+                        WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+                           OR driver_id   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla')));
+    DELETE FROM offers
+     WHERE driver_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+        OR ride_id IN (SELECT id FROM rides
+                        WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla')));
+    DELETE FROM payouts
+     WHERE driver_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM rides
+     WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'))
+        OR driver_id   IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM quotes
+     WHERE passenger_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM sessions
+     WHERE user_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM vehicles
+     WHERE user_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM documents
+     WHERE user_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM positions
+     WHERE user_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    UPDATE audit SET actor_id = NULL
+     WHERE actor_id IN (SELECT id FROM users WHERE username IN ('ana','bruno','diego','carla'));
+    DELETE FROM users WHERE username IN ('ana','bruno','diego','carla');
+  `,
+  },
 ];
 
 export async function migrate() {
@@ -469,7 +523,7 @@ export async function setSetting(key: string, value: string) {
   );
 }
 
-export async function resetDatabase() {
+export async function resetDatabase(withDemo = true) {
   if (_kind === "sqlite") {
     const s = sqlite();
     const tables = (
@@ -488,7 +542,7 @@ export async function resetDatabase() {
     for (const t of tables) await client.unsafe(`DROP TABLE IF EXISTS "${t.tablename}" CASCADE`);
   }
   await migrate();
-  await seed();
+  if (withDemo) await seed();
 }
 
 // --------------------------------------------------------------- seed

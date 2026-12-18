@@ -993,7 +993,9 @@ app.post(
 app.post(
   "/api/demo/reset",
   h(async (_req, res) => {
-    await resetDatabase();
+    // Mundo limpo: tira também os usuários fictícios (o cenário de demonstração
+    // dos testes usa seed() direto, não este endpoint).
+    await resetDatabase(false);
     res.json({ ok: true });
   })
 );
