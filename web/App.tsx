@@ -27,6 +27,8 @@ const DEFAULT_SIGNUP_ROLE: SignupRole =
 
 /** Painel ADM: só o e-mail do administrador entra (o servidor confirma e bloqueia os outros). */
 const IS_ADMIN_APP = DEFAULT_ROLE === "admin";
+/** Recuperação de senha por código: painel ADM e app do passageiro. */
+const CAN_RECOVER = IS_ADMIN_APP || DEFAULT_ROLE === "passenger";
 const ADMIN_EMAIL = "farleyevolucao@gmail.com";
 
 export function LoginScreen({ onLogged }: { onLogged: () => void }) {
@@ -41,7 +43,7 @@ export function LoginScreen({ onLogged }: { onLogged: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"login" | "signup">("login");
-  // Recuperação de senha (só o painel ADM mostra): código por e-mail + WhatsApp.
+  // Recuperação de senha (painel ADM e app do passageiro): código por e-mail + WhatsApp.
   const [recOpen, setRecOpen] = useState(false);
   const [recSent, setRecSent] = useState<{
     email: string;
@@ -111,7 +113,7 @@ veja a internet e tente de novo em instantes.`
         code: string;
         channels: { email: string; whatsapp: string };
       }>("/api/auth/forgot", {
-        user: ident.trim() || ADMIN_EMAIL,
+        user: ident.trim() || (IS_ADMIN_APP ? ADMIN_EMAIL : ""),
       });
       setRecSent({ email: r.email, phone: r.phone, code: r.code, channels: r.channels });
     } catch (e) {
@@ -126,7 +128,7 @@ veja a internet e tente de novo em instantes.`
     setError(null);
     try {
       await api.post<{ ok: boolean }>("/api/auth/reset", {
-        user: ident.trim() || ADMIN_EMAIL,
+        user: ident.trim() || (IS_ADMIN_APP ? ADMIN_EMAIL : ""),
         code: recCode.trim(),
         password: recPass,
       });
@@ -169,7 +171,7 @@ veja a internet e tente de novo em instantes.`
         </div>
       )}
 
-      {IS_ADMIN_APP && recOpen ? (
+      {CAN_RECOVER && recOpen ? (
         <form
           className="card login-card"
           onSubmit={(e) => {
@@ -182,9 +184,9 @@ veja a internet e tente de novo em instantes.`
           {!recSent ? (
             <>
               <p className="small muted" style={{ margin: 0 }}>
-                Enviaremos um código de 6 dígitos para <strong>{ident.trim() || ADMIN_EMAIL}</strong> — por e-mail e WhatsApp.
+                Enviaremos um código de 6 dígitos para <strong>{ident.trim() || (IS_ADMIN_APP ? ADMIN_EMAIL : "seu usuário ou e-mail")}</strong> — por e-mail e WhatsApp.
               </p>
-              <button className="btn btn-primary btn-block" disabled={busy}>
+              <button className="btn btn-primary btn-block" disabled={busy || (!ident.trim() && !IS_ADMIN_APP)}>
                 {busy ? "Enviando…" : "Enviar código"}
               </button>
             </>
@@ -366,9 +368,9 @@ veja a internet e tente de novo em instantes.`
             />
           </div>
         )}
-        {IS_ADMIN_APP && mode === "login" && (
+        {CAN_RECOVER && mode === "login" && (
           <p className="small muted" style={{ margin: 0 }}>
-            Entrada exclusiva do administrador.{" "}
+            {IS_ADMIN_APP && <>Entrada exclusiva do administrador. </>}
             <button
               type="button"
               onClick={() => { setRecOpen(true); setError(null); }}
