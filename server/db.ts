@@ -489,6 +489,42 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     DELETE FROM users WHERE username IN ('ana','bruno','diego','carla');
   `,
   },
+  {
+    // Limpa os passageiros já cadastrados no servidor ao vivo: quem for usar o
+    // app cria a própria conta do zero. O admin (farley) fica; os passageiros
+    // e tudo que eles movimentam saem. Nos testes roda antes do seed — não muda nada.
+    id: "007_limpa_passageiros",
+    sql: `
+    DELETE FROM ratings
+     WHERE from_user IN (SELECT id FROM users WHERE role = 'passenger')
+        OR to_user   IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM messages
+     WHERE sender_id IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM trip_events
+     WHERE actor_id IN (SELECT id FROM users WHERE role = 'passenger')
+        OR ride_id IN (SELECT id FROM rides WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger'));
+    DELETE FROM payments
+     WHERE ride_id IN (SELECT id FROM rides WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger'));
+    DELETE FROM shares
+     WHERE ride_id IN (SELECT id FROM rides WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger'));
+    DELETE FROM tickets
+     WHERE user_id IN (SELECT id FROM users WHERE role = 'passenger')
+        OR ride_id IN (SELECT id FROM rides WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger'));
+    DELETE FROM offers
+     WHERE ride_id IN (SELECT id FROM rides WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger'));
+    DELETE FROM rides
+     WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM quotes
+     WHERE passenger_id IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM sessions
+     WHERE user_id IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM positions
+     WHERE user_id IN (SELECT id FROM users WHERE role = 'passenger');
+    UPDATE audit SET actor_id = NULL
+     WHERE actor_id IN (SELECT id FROM users WHERE role = 'passenger');
+    DELETE FROM users WHERE role = 'passenger';
+  `,
+  },
 ];
 
 export async function migrate() {
