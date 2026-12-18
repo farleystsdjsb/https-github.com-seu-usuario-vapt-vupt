@@ -254,7 +254,23 @@ veja a internet e tente de novo em instantes.`
           } else if (ident && password && name.trim()) signup();
         }}
       >
-        {mode === "signup" && (
+        {mode === "signup" && DEFAULT_ROLE === "passenger" && (
+          <div className="input-group">
+            <label>Você entra como</label>
+            <p className="small" style={{ margin: 0 }}>
+              <strong>Passageiro</strong> — neste aplicativo o cadastro é só de passageiro.
+            </p>
+          </div>
+        )}
+        {mode === "signup" && DEFAULT_ROLE === "driver" && (
+          <div className="input-group">
+            <label>Você entra como</label>
+            <p className="small" style={{ margin: 0 }}>
+              <strong>Motorista</strong> — neste aplicativo o cadastro é só de motorista.
+            </p>
+          </div>
+        )}
+        {mode === "signup" && DEFAULT_ROLE !== "passenger" && DEFAULT_ROLE !== "driver" && (
           <div className="input-group">
             <label>Você entra como</label>
             <div className="role-picker">
@@ -450,9 +466,13 @@ export function App() {
   }
 
   const role = me!.user.role;
+  // Cada aplicativo mostra SÓ a sua tela: o APP_ID (fixo no build ou escolhido no link ?app=)
+  // manda. Sem app fixo (site aberto direto / APK completo), segue o papel da conta.
+  const view =
+    APP_ID === "passenger" || APP_ID === "driver" || APP_ID === "admin" ? APP_ID : role;
 
   return (
-    <div className={role === "admin" ? "app app-wide" : "app"}>
+    <div className={view === "admin" ? "app app-wide" : "app"}>
       {config?.demoMode && (
         <div className="demo-banner" role="note">
           Modo demonstração — mapa, GPS, SMS e pagamentos simulados; dinheiro real não é movido.{" "}
@@ -462,9 +482,9 @@ export function App() {
         </div>
       )}
 
-      {role === "driver" && <DriverApp me={me!} refresh={refresh} />}
-      {role === "admin" && <AdminApp me={me!} refresh={refresh} />}
-      {role === "passenger" && <PassengerApp me={me!} refresh={refresh} />}
+      {view === "driver" && <DriverApp me={me!} refresh={refresh} />}
+      {view === "admin" && <AdminApp me={me!} refresh={refresh} />}
+      {view === "passenger" && <PassengerApp me={me!} refresh={refresh} />}
 
       {/* barra flutuante: tema + trocar perfil + sair */}
       <div className="map-fabs" style={{ position: "fixed", right: 12, bottom: 76, zIndex: 40 }}>
