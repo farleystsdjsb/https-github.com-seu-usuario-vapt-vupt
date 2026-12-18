@@ -227,7 +227,7 @@ veja a internet e tente de novo em instantes.`
                   id="vv-rec-pass"
                   className="input"
                   type="password"
-                  placeholder="Mínimo 6 caracteres"
+                  placeholder="1 caractere ou mais, sem limite"
                   value={recPass}
                   onChange={(e) => setRecPass(e.target.value)}
                   autoComplete="new-password"

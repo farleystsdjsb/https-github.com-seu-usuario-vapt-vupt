@@ -1,25 +1,25 @@
-✔ recuperação de senha: código, código errado e senha nova (176.0575ms)
-✔ trocar senha logado: senha atual obrigatória (85.4333ms)
-✔ trocar e-mail: validação, unicidade e recuperação no novo e-mail (83.7395ms)
-✔ trocar telefone: validação, unicidade e recuperação no novo telefone (74.6745ms)
-✔ reset de demonstração devolve o mundo limpo, sem usuários fictícios (100.6565ms)
-✔ painel ADM só reconhece o e-mail do administrador (128.1468ms)
-✔ cada app só aceita contas do seu papel (66.3437ms)
-✔ sessão antiga de papel errado é recusada no /api/me (50.0213ms)
-✔ tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos (155.6209ms)
-✔ tarifa: piso mínimo se aplica em corridas curtas (85.1532ms)
-✔ cotação salva valor e comissão no servidor (64.1778ms)
-✔ recuperação com chaves: envia e-mail (Resend) e WhatsApp (CallMeBot) (140.404ms)
-✔ recuperação sem chaves: código continua voltando, canais 'no-key' (74.5791ms)
-✔ corrida de ponta a ponta: pedido → aceite → código → viagem → recibo → extrato → painel (208.685ms)
-✔ aceites concorrentes: apenas um vence (117.2996ms)
-✔ ausência de motorista: busca expira e nova tentativa amplia o raio (86.7144ms)
-✔ cancelamento com taxa antes e depois do aceite (122.1443ms)
-✔ código incorreto esgota tentativas; reenvio restaura (127.8549ms)
-✔ reconexão: estado da corrida é restaurado em nova sessão (84.7487ms)
-✔ dinheiro: registro separado e repasse do motorista (118.7824ms)
-✔ compartilhamento: link temporário revogável e encerrado ao cancelar (78.5751ms)
-✔ cadastro cria passageiro, motorista com docs aprovados na demo e admin (146.0325ms)
+✔ recuperação de senha: código, código errado e senha nova (110.169ms)
+✔ trocar senha logado: senha atual obrigatória (51.6233ms)
+✔ trocar e-mail: validação, unicidade e recuperação no novo e-mail (45.4072ms)
+✔ trocar telefone: validação, unicidade e recuperação no novo telefone (45.33ms)
+✔ reset de demonstração devolve o mundo limpo, sem usuários fictícios (59.2236ms)
+✔ painel ADM só reconhece o e-mail do administrador (92.1574ms)
+✔ cada app só aceita contas do seu papel (47.1771ms)
+✔ sessão antiga de papel errado é recusada no /api/me (40.6341ms)
+✔ tarifa: 5 km e 10 min cobram R$ 17,00 e rendem R$ 14,45 líquidos (80.8123ms)
+✔ tarifa: piso mínimo se aplica em corridas curtas (41.9103ms)
+✔ cotação salva valor e comissão no servidor (38.3327ms)
+✔ recuperação com chaves: envia e-mail (Resend) e WhatsApp (CallMeBot) (84.6789ms)
+✔ recuperação sem chaves: código continua voltando, canais 'no-key' (43.6113ms)
+✔ corrida de ponta a ponta: pedido → aceite → código → viagem → recibo → extrato → painel (133.0176ms)
+✔ aceites concorrentes: apenas um vence (66.0152ms)
+✔ ausência de motorista: busca expira e nova tentativa amplia o raio (43.4058ms)
+✔ cancelamento com taxa antes e depois do aceite (60.2921ms)
+✔ código incorreto esgota tentativas; reenvio restaura (59.4771ms)
+✔ reconexão: estado da corrida é restaurado em nova sessão (42.839ms)
+✔ dinheiro: registro separado e repasse do motorista (60.3465ms)
+✔ compartilhamento: link temporário revogável e encerrado ao cancelar (50.2964ms)
+✔ cadastro cria passageiro, motorista com docs aprovados na demo e admin (102.7207ms)
 ℹ tests 22
 ℹ suites 0
 ℹ pass 22
@@ -27,4 +27,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 4951.0227
+ℹ duration_ms 2972.3759

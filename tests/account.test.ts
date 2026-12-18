@@ -49,8 +49,8 @@ test("recuperação de senha: código, código errado e senha nova", async (t) =
   const wrongCode = code === "999999" ? "999998" : "999999";
   assert.equal((await j(h.base, "/api/auth/reset", { user: "farley", code: wrongCode, password: "nova123" })).status, 422);
 
-  // senha nova curta não vale
-  assert.equal((await j(h.base, "/api/auth/reset", { user: "farley", code, password: "123" })).status, 422);
+  // senha nova vazia não vale (qualquer tamanho de 1 em diante vale)
+  assert.equal((await j(h.base, "/api/auth/reset", { user: "farley", code, password: "" })).status, 422);
 
   // código certo: troca a senha (por e-mail, para provar que acha pelos dois)
   const ok = await j(h.base, "/api/auth/reset", { user: "farleyevolucao@gmail.com", code, password: "novaSenha1" });
@@ -72,8 +72,8 @@ test("trocar senha logado: senha atual obrigatória", async (t) => {
 
   // atual errada
   assert.equal((await j(h.base, "/api/me/password", { current: "errada", next: "novaSenha1" }, tok)).status, 422);
-  // nova curta
-  assert.equal((await j(h.base, "/api/me/password", { current: FARLEY_PASS, next: "abc" }, tok)).status, 422);
+  // senha nova vazia
+  assert.equal((await j(h.base, "/api/me/password", { current: FARLEY_PASS, next: "" }, tok)).status, 422);
 
   // ok: senha trocada e valendo no login
   assert.equal((await j(h.base, "/api/me/password", { current: FARLEY_PASS, next: "troca123" }, tok)).status, 200);

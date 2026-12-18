@@ -205,8 +205,8 @@ app.post(
     const at = raw ? new Date(raw.includes("T") ? raw : raw.replace(" ", "T") + "Z").getTime() : 0;
     if (!at || Number.isNaN(at) || Date.now() - at > RESET_TTL_MS)
       return res.status(422).json({ error: "Código expirou (15 min). Peça outro." });
-    if (!password || password.length < 6)
-      return res.status(422).json({ error: "A senha nova precisa de pelo menos 6 caracteres." });
+    if (!password)
+      return res.status(422).json({ error: "Digite a senha nova (1 caractere ou mais)." });
     await runSql("UPDATE users SET password = ?, reset_code = NULL, reset_code_at = NULL WHERE id = ?", password, user.id);
     await runSql("INSERT INTO audit (actor_id, action, data) VALUES (?, 'senha_redefinida', ?)", user.id, JSON.stringify({ via: "codigo" }));
     res.json({ ok: true });
@@ -289,8 +289,8 @@ app.post(
   h(async (req, res) => {
     const { current, next } = req.body as { current?: string; next?: string };
     const u = me(res);
-    if (!next || next.length < 6)
-      return res.status(422).json({ error: "A senha nova precisa de pelo menos 6 caracteres." });
+    if (!next)
+      return res.status(422).json({ error: "Digite a senha nova (1 caractere ou mais)." });
     const row = await getOne<{ password: string | null }>("SELECT password FROM users WHERE id = ?", u.id);
     if ((row?.password ?? "") !== (current ?? ""))
       return res.status(422).json({ error: "Senha atual incorreta." });
